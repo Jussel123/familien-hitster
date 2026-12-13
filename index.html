@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171717">
+  <title>Familien-Musikquiz – Funktionstest</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100svh; background: #171717; color: #f5f2eb; display: grid; place-items: center; padding: 22px; }
+    main { width: min(100%, 440px); text-align: center; }
+    .eyebrow { color: #b6b0a5; letter-spacing: .12em; text-transform: uppercase; font-size: .72rem; }
+    h1 { font-size: clamp(1.7rem, 7vw, 2.5rem); margin: .5rem 0 1.5rem; }
+    .panel { background: #242424; border: 1px solid #3a3a3a; border-radius: 22px; padding: 28px 22px; }
+    #status { color: #c9c2b5; min-height: 2.8em; line-height: 1.4; }
+    #count { font-size: clamp(5rem, 25vw, 8rem); line-height: 1.05; font-weight: 750; margin: 18px 0; font-variant-numeric: tabular-nums; }
+    button { width: 100%; border: 0; border-radius: 14px; padding: 16px 18px; margin-top: 12px; background: #f1c75b; color: #171717; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #3a3a3a; color: #f5f2eb; }
+    button:disabled { opacity: .45; cursor: default; }
+    .small { color: #a9a49a; font-size: .83rem; line-height: 1.5; margin-top: 18px; }
+    #songInfo { margin-top: 18px; color: #d7d1c6; line-height: 1.5; }
+    .hidden { display: none; }
+    code { color: #f1c75b; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Funktionstest · 5 Songs</div>
+  <h1>Musik-Zeitreise</h1>
+  <section class="panel">
+    <div id="status">Karte wird geladen …</div>
+    <div id="count">—</div>
+    <button id="startBtn" class="hidden">3-Sekunden-Countdown</button>
+    <button id="flipBtn" class="secondary hidden">Umdreh-Modus testen</button>
+    <button id="playBtn" class="hidden">Song in Spotify öffnen</button>
+    <button id="revealBtn" class="secondary hidden">Auflösung anzeigen</button>
+    <button id="againBtn" class="secondary hidden">Zur Testauswahl</button>
+    <div id="songInfo" class="hidden"></div>
+  </section>
+  <p class="small">Für den Test: Öffne <code>?id=001</code> bis <code>?id=005</code>. Spotify startet nach einem Fingertipp. Beim Pascow-Song öffnet sich zunächst die Spotify-Suche, weil kein verlässlicher direkter Track-Link gefunden wurde.</p>
+</main>
+<script>
+const songs = {
+  "001": { title: "Filmriss", artist: "Knochenfabrik", year: 1997, spotify: "https://open.spotify.com/track/21SybgwIbOhXTEQd19389e", linkType: "track" },
+  "002": { title: "Bro Hymn", artist: "Pennywise", year: 1991, spotify: "https://open.spotify.com/track/4zTSnHxnCmcGsnaOlm08be", linkType: "track" },
+  "003": { title: "Religion", artist: "Slime", year: 1983, spotify: "https://open.spotify.com/track/72doM6tBROaAc0MfUcMrpt", linkType: "track" },
+  "004": { title: "Äthiopien die Bombe", artist: "Pascow", year: 2010, spotify: "https://open.spotify.com/search/Pascow%20%C3%84thiopien%20die%20Bombe", linkType: "search" },
+  "005": { title: "Schrei nach Liebe", artist: "Die Ärzte", year: 1993, spotify: "https://open.spotify.com/track/4P4PHxZQ1FcwQKKnfEPsAZ", linkType: "track" }
+};
+const params = new URLSearchParams(location.search);
+const id = params.get('id') || '001';
+const song = songs[id];
+const statusEl = document.getElementById('status');
+const countEl = document.getElementById('count');
+const startBtn = document.getElementById('startBtn');
+const flipBtn = document.getElementById('flipBtn');
+const playBtn = document.getElementById('playBtn');
+const revealBtn = document.getElementById('revealBtn');
+const againBtn = document.getElementById('againBtn');
+const songInfo = document.getElementById('songInfo');
+let timer = null;
+let sensorActive = false;
+let hasStarted = false;
+let returningFromSpotify = false;
+function show(el) { el.classList.remove('hidden'); }
+function hide(el) { el.classList.add('hidden'); }
+function reveal() {
+  songInfo.textContent = `${song.artist} – ${song.title} (${song.year})`;
+  show(songInfo); show(againBtn); hide(revealBtn);
+  statusEl.textContent = 'Auflösung'; countEl.textContent = song.year;
+}
+function reset() {
+  clearInterval(timer); hasStarted = false; sensorActive = false; returningFromSpotify = false;
+  statusEl.textContent = `Testkarte ${id} erkannt`;
+  countEl.textContent = '♪';
+  show(startBtn); show(flipBtn); hide(playBtn); hide(revealBtn); hide(againBtn); hide(songInfo);
+  playBtn.textContent = song.linkType === 'search' ? 'Song in Spotify suchen' : 'Song in Spotify öffnen';
+}
+function countdown() {
+  if (hasStarted) return;
+  hasStarted = true; hide(startBtn); hide(flipBtn);
+  let n = 3; countEl.textContent = n; statusEl.textContent = 'Countdown läuft – gleich Spotify öffnen';
+  timer = setInterval(() => {
+    n--;
+    if (n > 0) countEl.textContent = n;
+    else {
+      clearInterval(timer); countEl.textContent = '▶';
+      statusEl.textContent = 'Bereit! Tippe, um den Song zu öffnen.';
+      show(playBtn); show(revealBtn);
+    }
+  }, 1000);
+}
+startBtn.addEventListener('click', countdown);
+playBtn.addEventListener('click', () => {
+  // Open Spotify separately so the game stays open in its original tab.
+  // Keep this directly inside the click handler to avoid popup blockers.
+  const spotifyWindow = window.open(song.spotify, '_blank', 'noopener,noreferrer');
+  if (!spotifyWindow) {
+    statusEl.textContent = 'Der neue Tab wurde blockiert. Erlaube Pop-ups für diese Seite oder öffne den Spotify-Link manuell.';
+  } else {
+    statusEl.textContent = 'Spotify wurde in einem neuen Tab geöffnet. Das Spiel bleibt hier geöffnet.';
+  }
+});
+revealBtn.addEventListener('click', reveal);
+againBtn.addEventListener('click', () => { location.href = location.pathname; });
+async function enableFlipMode() {
+  try {
+    if (typeof DeviceOrientationEvent === 'undefined') throw new Error('Sensor nicht verfügbar');
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const permission = await DeviceOrientationEvent.requestPermission();
+      if (permission !== 'granted') throw new Error('Sensorzugriff nicht erlaubt');
+    }
+    sensorActive = true;
+    statusEl.textContent = 'Lege das Handy flach mit dem Display nach unten';
+    hide(startBtn); flipBtn.textContent = 'Warte auf Umdrehen …'; flipBtn.disabled = true;
+    window.addEventListener('deviceorientation', onOrientation);
+  } catch (e) {
+    statusEl.textContent = 'Sensor nicht verfügbar oder nicht erlaubt. Nutze den Countdown.';
+    show(startBtn); flipBtn.textContent = 'Sensor nicht verfügbar'; flipBtn.disabled = true;
+  }
+}
+function onOrientation(event) {
+  if (!sensorActive || hasStarted) return;
+  if (typeof event.beta === 'number' && Math.abs(event.beta) < 25 && typeof event.gamma === 'number' && Math.abs(event.gamma) < 25) {
+    sensorActive = false;
+    window.removeEventListener('deviceorientation', onOrientation);
+    countdown();
+  }
+}
+flipBtn.addEventListener('click', enableFlipMode);
+if (song) reset();
+else {
+  statusEl.textContent = `Karte ${id} nicht gefunden`;
+  countEl.textContent = '?'; hide(startBtn); hide(flipBtn);
+}
+</script>
+</body>
+</html>
