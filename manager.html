@@ -1,19 +1,22 @@
-<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Kartenmanager · 0.3</title>
+<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Kartenmanager · 0.4</title>
 <style>
 *{box-sizing:border-box}body{margin:5vw auto;padding:0 4%;max-width:1180px;background:#f5f3ec;color:#192f2c;font:16px system-ui}header,nav,main{display:flex;gap:12px;flex-wrap:wrap;align-items:center}header{justify-content:space-between}b,small{font:bold 13px monospace;letter-spacing:1px}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.055em;margin:8px 0 22px}button,input{font:inherit;border:1px solid #c9cfc8;padding:11px;border-radius:9px;background:white;color:inherit}button{cursor:pointer;font-weight:600}button:hover,.on{background:#d7f499}nav{margin:10px 0 22px}main{align-items:flex-start;gap:24px}section{flex:2 1 420px}article{flex:1 1 285px;background:#193732;color:white;padding:22px;border-radius:18px}section button{display:grid;width:100%;text-align:left;grid-template-columns:45px 1fr auto;align-items:center;margin-bottom:5px;border-color:transparent}em{display:block;font:14px system-ui;opacity:.78}input{width:100%;color:#192f2c;margin:5px 0 12px}label,p{font-size:14px;line-height:1.5}svg{width:146px;display:block;margin:14px auto}a{color:#d7f499}#notice{color:#994113}footer{margin:24px 0;font-size:14px}@media print{body>*{display:none!important}body #sheet{display:grid!important;grid-template-columns:repeat(2,1fr);text-align:center}#sheet div{break-inside:avoid}svg{width:36mm}}
 </style>
-<header><b>● FAMILIEN-HITSTER / 0.3</b><small id=count></small></header><h1>Kartenmanager</h1>
+<header><b>● FAMILIEN-HITSTER / 0.4</b><small id=count></small></header><h1>Kartenmanager</h1>
 <style>#importer{background:#e2ebdb;padding:20px;border-radius:16px;margin-bottom:20px}#preview{max-height:300px;overflow:auto}#preview label{display:block;padding:9px;border-bottom:1px solid #becdbb;cursor:pointer}#preview input{width:auto;margin:0 10px 0 0}#msg{overflow-wrap:anywhere}#actions{margin-top:12px}</style>
 <style>select{font:inherit;padding:11px;border:1px solid #bbb;border-radius:9px;max-width:100%}#picker{flex:1;font-weight:bold}#audit{display:block;margin:10px 0 20px}#copyBar{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}#copyBar[hidden]{display:none}#copyTarget{flex:1}#num{overflow-wrap:anywhere}</style>
-<b>SAMMLUNG</b><nav><select aria-label="Sammlung" id=picker onchange="changeSet(this.value)"></select><button onclick="nameSet(true)">+ Neue Sammlung</button><button onclick="nameSet(false)">Umbenennen</button></nav>
+<style>
+#audit{background:#e2f2c7;padding:13px;border-radius:10px;line-height:1.6}#audit.error{background:#ffd8ce}.danger{color:#982f20}.danger:hover{background:#ffe5de}
+#rows>div{display:flex;align-items:center;gap:10px}#rows input{width:18px;height:18px;accent-color:#193732;flex:none;margin:0}#rows button{min-width:0;overflow-wrap:anywhere;gap:6px}button:disabled{opacity:.55;cursor:default}#bar{gap:7px;font-size:14px}nav button{font-size:14px}#editor{min-width:0}#editor button{margin-top:8px}#picker{min-width:160px}#audit{overflow-wrap:anywhere}
+</style><nav><button onclick="snapshot()">Alle Sammlungen sichern</button><button onclick="restoreFile.click()">Sicherung laden</button><input id=restoreFile type=file hidden accept=".json" onchange="readFile(this)"><button id=undoBtn hidden onclick="undoLast()">Letztes Löschen oder Laden rückgängig</button></nav><b>SAMMLUNG</b><nav><select aria-label="Sammlung" id=picker onchange="changeSet(this.value)"></select><button onclick="nameSet(true)">+ Neue Sammlung</button><button onclick="nameSet(false)">Umbenennen</button><button class=danger onclick="removeCards(ids,true)">Sammlung löschen</button></nav>
 <small id=audit role=status></small><div id=importer><label><b>SPOTIFY · PLAYLIST IMPORTIEREN</b><input id=playlist value="https://open.spotify.com/playlist/456a4uI8swYNHMhkQV2BZ3"></label>
 <button id=startImport onclick="loadPlaylist()">Mit Spotify zur Vorschau</button>
 <p id=msg role=status>Neue Songs werden ab der nächsten freien Nummer angehängt.</p><div id=preview></div>
-<div hidden id=actions><button onclick="toggleNew(true)">Alle neuen</button> <button onclick="toggleNew(false)">Keine</button> <button class=on id=acceptBtn onclick="acceptBatch()"></button></div></div><nav><button class=on onclick="exportPlayer()">Player exportieren · alle Sammlungen</button><button onclick="csv()">CSV · aktuelle Sammlung</button><button onclick="printCards()">QR-Bogen · aktuelle Sammlung</button></nav>
-<p id=notice></p><main><section><input id=filterBox placeholder="Titel, Band, Jahr oder Nummer suchen" oninput="listCards()"><div id=rows></div></section>
+<div hidden id=actions><button onclick="toggleNew(true)">Alle neuen</button> <button onclick="toggleNew(false)">Keine</button> <button class=on id=acceptBtn onclick="acceptBatch()"></button></div></div><nav><button class=on onclick="exportPlayer()">Player exportieren · alle Sammlungen</button><button onclick="csv()">CSV · aktuelle Sammlung</button><button onclick="printCards()">QR-Bogen · aktuelle Sammlung</button><button id=zipBtn onclick="exportZip()">QR-ZIP · aktuelle Sammlung</button></nav>
+<p id=notice></p><main><section><input id=filterBox placeholder="Titel, Band, Jahr oder Nummer suchen" oninput="listCards()"><nav id=bar><button class=on onclick="newCard()">+ Karte</button><button id=markBtn onclick="toggleVisible()"></button><button class=danger id=removeBtn onclick="removeCards([...chosen])"></button></nav><div id=rows></div></section>
 <article id=editor><b id=num></b><div id=code></div><center><a id=link target=_blank>Player öffnen ↗</a> · <a id=svgLink>QR als SVG</a></center><br>
-<label>Titel<input id=titleBox></label><label>Interpret<input id=artistBox></label><label>Jahr<input type=number id=yearBox></label><label>Spotify-Tracklink (optional)<input id=urlBox placeholder="Leer lassen für Spotify-Suche"></label><small id=mode></small><div id=copyBar><select aria-label="Zielsammlung" id=copyTarget></select><button onclick="copyCard()">Dorthin kopieren</button></div></article></main>
-<footer>Die QR-Codes enthalten nur die Player-Adresse und die feste QR-ID. Änderungen werden erst nach dem Hochladen der exportierten index.html im Player wirksam. Sichere deine Daten zusätzlich als CSV.</footer><div hidden id=sheet></div>
+<label>Titel<input id=titleBox></label><label>Interpret<input id=artistBox></label><label>Jahr<input type=number id=yearBox></label><label>Spotify-Tracklink (optional)<input id=urlBox placeholder="Leer lassen für Spotify-Suche"></label><small id=mode></small><div id=copyBar><select aria-label="Zielsammlung" id=copyTarget></select><button onclick="copyCard()">Dorthin kopieren</button></div><button class=danger onclick="removeCards([id])">Diese Karte löschen</button></article></main>
+<footer>Die QR-Codes enthalten nur die Player-Adresse und die feste QR-ID. Änderungen werden erst nach dem Hochladen der exportierten index.html im Player wirksam. Die Sammlungen liegen in diesem Browser. Lade regelmäßig eine JSON-Sicherung herunter. CSV enthält nur die aktuelle Sammlung.</footer><div hidden id=sheet></div>
 <script>
 /*
                                  Apache License
@@ -1505,37 +1508,148 @@ const songs = {
 ;[['American Idiot','Green Day',2004],['Smells Like Teen Spirit','Nirvana',1991],['I Bet You Look Good on the Dancefloor','Arctic Monkeys',2005],['The Kids Aren’t Alright'.replace('’',"'"),'The Offspring',1998],['Song 2','Blur',1997]].forEach(([title,artist,year],i)=>songs[String(i+6).padStart(3,'0')]={title,artist,year,spotify:''})
 let db,raw,data,ids,id,saved=true
 const base='https://jussel123.github.io/familien-hitster/?id=',QR=require('./index')
+const chosen=new Set()
+let visible=[],undoState=null
+function normalize(d){
+ if(!d||!Array.isArray(d.sets)||!d.sets.length||!Number.isInteger(d.active)||!d.sets[d.active])throw Error('Ungültige Sammlung')
+ d.retired??=[];d.counters??={}
+ if(!d.counters||Array.isArray(d.counters)||typeof d.counters!=='object'||Object.values(d.counters).some(x=>!Number.isSafeInteger(x)||x<0||x>=1e15))throw Error('Zähler ungültig')
+ if(!Array.isArray(d.retired)||d.retired.some(u=>typeof u!=='string'||!/^(?:[A-F0-9]{20}-)?\d{3,15}$/.test(u)))throw Error('Ungültige ID-Liste')
+ let names=new Set(),keys=new Set()
+ for(const c of d.sets){
+ if(typeof c.name!=='string'||!c.name.trim()||names.has(c.name.toLowerCase())||!c.cards||typeof c.cards!=='object'||Array.isArray(c.cards))throw Error('Sammlung prüfen')
+ names.add(c.name.toLowerCase())
+ c.key??=crypto.randomUUID()
+ if(typeof c.key!=='string'||!/^[-a-f0-9]{36}$/.test(c.key)||keys.has(c.key))throw Error('Doppelte Sammlung')
+ keys.add(c.key)
+ let high=0
+ for(const [k,s] of Object.entries(c.cards)){
+ if(!/^\d{3,15}$/.test(k)||String(+k).padStart(3,'0')!==k||!+k||typeof s.uid!=='string'||s.uid.split('-').at(-1)!==k||!['title','artist','spotify'].every(f=>typeof s[f]==='string')||!Number.isFinite(s.year))throw Error('Ungültige Karte '+k)
+ high=Math.max(high,+k)
+ }
+ c.high??=high
+ if(!Number.isSafeInteger(c.high)||c.high<high||c.high>=1e15)throw Error('Kartenzähler prüfen')
+ c.high=Math.max(c.high,d.counters[c.key]||0)
+ }
+ check(d);return d
+}
+function snapshot(){if(!persist())return;download('Kartensicherung-'+new Date().toISOString().slice(0,19).replaceAll(':','-')+'.json',JSON.stringify({format:'karten-04',db},null,2))}
+function mergeHistory(next){
+ const active=check(next),old=check(db)
+ next.retired=[...new Set([...next.retired,...db.retired,...[...old].filter(u=>!active.has(u))])].filter(u=>!active.has(u))
+ for(let [key,n] of Object.entries(db.counters))next.counters[key]=Math.max(n,next.counters[key]||0)
+ for(let c of db.sets)next.counters[c.key]=Math.max(c.high,next.counters[c.key]||0)
+ for(let c of next.sets)c.high=Math.max(c.high,next.counters[c.key]||0)
+ check(next);return next
+}
+function commitState(next,undo=false){
+ if(!persist())return
+ let before=raw
+ db=mergeHistory(next)
+ if(!persist()){db=JSON.parse(before);alert('Änderung konnte nicht gespeichert werden. Bitte neu laden.');return}
+ undoState=undo?null:{before,after:raw};undoBtn.hidden=undo
+ changeSet(db.active)
+}
+function restoreText(str){
+ let f=JSON.parse(str)
+ if(f.format!=='karten-04')throw Error('Bitte eine JSON-Sicherung aus v0.4 wählen.')
+ let next=normalize(f.db)
+ if(confirm(next.sets.length+' Sammlungen mit '+check(next).size+' Karten laden? Dies ersetzt alle aktuellen Sammlungen. Sichere vorher deine Änderungen.'))commitState(next)
+}
+async function readFile(input){
+ try{if(input.files[0])restoreText(await input.files[0].text())}catch(e){alert('Sicherung abgelehnt · '+e.message)}finally{input.value=''}
+}
+function undoLast(){
+ if(!undoState)return
+ if(raw!==undoState.after&&!confirm('Auch Änderungen seit diesem Schritt zurücksetzen?'))return
+ commitState(JSON.parse(undoState.before),true)
+}
+function removeCards(numbers,whole=false){
+ const c=db.sets[db.active]
+ if(!whole&&!numbers.length)return
+ if(!confirm((whole?'Sammlung „'+c.name+'“ mit '+numbers.length+' Karten':numbers.length+' Karten aus „'+c.name+'“')+' löschen? Nach dem nächsten Player-Update funktionieren diese QR-Codes nicht mehr.'))return
+ const next=JSON.parse(JSON.stringify(db))
+ if(whole){
+ next.sets.splice(db.active,1)
+ if(!next.sets.length)next.sets.push({name:'Meine Karten',cards:{}})
+ next.active=0
+ }else for(let k of numbers)delete next.sets[db.active].cards[k]
+ commitState(normalize(next))
+}
+function newCard(){
+ if(!persist())return
+ const k=appendCard({title:'',artist:'',spotify:'',year:0},check(db))
+ filterBox.value='';persist();select(k);yearBox.value='';titleBox.focus()
+}
+function bulk(){
+ removeBtn.disabled=!chosen.size;removeBtn.textContent='Auswahl löschen ('+chosen.size+')'
+ markBtn.textContent=visible.length&&visible.every(k=>chosen.has(k))?'Sichtbare abwählen':'Sichtbare auswählen'
+}
+function toggleVisible(){
+ const remove=visible.every(k=>chosen.has(k))
+ visible.forEach(k=>remove?chosen.delete(k):chosen.add(k));listCards()
+}
+function zipFiles(files){
+ const enc=new TextEncoder(),blocks=[],central=[]
+ let offset=0,size=0
+ const u16=n=>[n&255,n>>>8&255],u32=n=>[...u16(n),...u16(n>>>16)]
+ for(const [name,text] of files){
+ const bytes=enc.encode(text),path=enc.encode(name)
+ let crc=-1
+ for(let b of bytes){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+ const info=[...u16(20),...u16(2048),0,0,0,0,33,0,...u32(~crc),...u32(bytes.length),...u32(bytes.length),...u16(path.length),0,0]
+ const head=Uint8Array.from([80,75,3,4,...info,...path])
+ const entry=Uint8Array.from([80,75,1,2,20,0,...info,...Array(10).fill(0),...u32(offset),...path])
+ blocks.push(head,bytes);central.push(entry);offset+=head.length+bytes.length;size+=entry.length
+ }
+ return new Blob([...blocks,...central,Uint8Array.from([80,75,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(size),...u32(offset),0,0])],{type:'application/zip'})
+}
+async function exportZip(){
+ if(!persist()||!ids.length)return alert('Keine gespeicherten Karten verfügbar.')
+ const files=[],cards=ids.slice(),before=raw,name=db.sets[db.active].name
+ zipBtn.disabled=true
+ try{
+ for(let k of cards){
+ if(raw!==before)throw Error('Sammlung geändert. Bitte erneut starten.')
+ files.push([k+'_'+data[k].uid+'.svg',qr(k)])
+ if(files.length%10===0){zipBtn.textContent=files.length+' / '+cards.length;await new Promise(r=>setTimeout(r,0))}
+ }
+ if(raw!==before)throw Error('Sammlung geändert. Bitte erneut starten.')
+ download(name+'-QR.zip',zipFiles(files))
+ }catch(e){alert(e.message)}finally{zipBtn.disabled=false;zipBtn.textContent='QR-ZIP · aktuelle Sammlung'}
+}
+
 function check(d){
- const used=new Set()
+ const used=new Set(d.retired||[])
  for(const c of d.sets){
   for(const [k,s] of Object.entries(c.cards)){
    if(!/^\d{3,}$/.test(k)||!/^([0-9]{3,}|[A-F0-9]{20}-[0-9]{3,})$/.test(s.uid)||used.has(s.uid))throw Error('QR-Konflikt bei '+c.name+' / '+k+'. Export gesperrt.')
    used.add(s.uid)
   }
  }
- return used
+ for(const u of d.retired||[])used.delete(u);return used
 }
 function persist(){
  try{
  const n=check(db).size
- if((localStorage.karten03||'')!==raw)throw Error('Anderer Tab geändert. Bitte neu laden.')
- const str=JSON.stringify(db);localStorage.karten03=str;raw=str;saved=true
- audit.textContent='✓ '+n+' eindeutige QR-IDs in '+db.sets.length+' Sammlungen'
+ if((localStorage.karten04||'')!==raw)throw Error('Anderer Tab geändert. Bitte neu laden.')
+ const str=JSON.stringify(db);localStorage.karten04=str;raw=str;saved=true
+ audit.className='';audit.textContent='✓ '+n+' eindeutige QR-IDs in '+db.sets.length+' Sammlungen'
  return true
- }catch(e){saved=false;audit.textContent='Nicht gespeichert · '+e.message;return false}
+ }catch(e){saved=false;audit.className='error';audit.textContent='Nicht gespeichert · '+e.message;return false}
 }
 try{
- raw=localStorage.karten03||''
- if(raw)db=JSON.parse(raw)
+ raw=localStorage.karten04||''
+ if(raw||localStorage.karten03)db=JSON.parse(raw||localStorage.karten03)
  else{
  let cards=JSON.parse(localStorage.karten02||'null')||songs
  for(let [k,s] of Object.entries(cards)){s.uid=k;if(s.spotify.includes('/search/'))s.spotify=''}
  db={active:0,sets:[{name:'Meine Karten',cards}]}
  }
- check(db)
+ normalize(db)
 }catch(e){audit.textContent='Laden gestoppt · '+e.message;throw e}
 function changeSet(n){
- db.active=Number(n);data=db.sets[n].cards;ids=Object.keys(data).sort((a,b)=>a-b)
+ chosen.clear();db.active=Number(n);data=db.sets[n].cards;ids=Object.keys(data).sort((a,b)=>a-b)
  picker.replaceChildren()
  db.sets.forEach((c,j)=>{let o=document.createElement('option');o.value=j;o.textContent=c.name;picker.append(o)})
  picker.value=n;filterBox.value='';clearBatch();msg.textContent='Importziel · '+db.sets[n].name
@@ -1545,13 +1659,13 @@ function nameSet(create){
  let name=prompt('Name der Sammlung',create?'':db.sets[db.active].name)?.trim()
  if(!name)return
  if(db.sets.some((c,j)=>(create||j!==db.active)&&c.name.toLowerCase()===name.toLowerCase()))return alert('Name bereits vergeben.')
- if(create)db.sets.push({name,cards:{}})
+ if(create)db.sets.push({name,cards:{},key:crypto.randomUUID(),high:0})
  else db.sets[db.active].name=name
  changeSet(create?db.sets.length-1:db.active)
 }
 function appendCard(s,used){
- let k=String(Number(ids.at(-1)||0)+1).padStart(3,'0'),uid
- do{uid=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase()+'-'+k}while(used.has(uid))
+ let k=String(++db.sets[db.active].high).padStart(3,'0'),uid
+ do{uid=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase()+'-'+k}while(used.has(uid)||db.retired.includes(uid))
  used.add(uid);ids.push(k);data[k]={...s,uid};return k
 }
 function copyCard(){
@@ -1566,15 +1680,17 @@ const track=s=>/^https:\/\/open\.spotify\.com\/(?:intl-\w+\/)?track\/[a-zA-Z0-9]
 function invalid(s){return !s.title.trim()||!s.artist.trim()||!Number.isInteger(s.year)||s.year<1800||s.year>new Date().getFullYear()||s.spotify&&!track(s)}
 
 function listCards(){
- rows.replaceChildren();let bad=ids.filter(i=>invalid(data[i])),seen=new Set(),dup=[]
+ visible=[];rows.replaceChildren();let bad=ids.filter(i=>invalid(data[i])),seen=new Set(),dup=[]
  for(let i of ids){let s=data[i],key=[s.artist,s.title].map(v=>v.trim().toLowerCase()).join('|');if(seen.has(key))dup.push(i);seen.add(key)
  if(![i,s.title,s.artist,s.year].join(' ').toLowerCase().includes(filterBox.value.toLowerCase()))continue
  let b=document.createElement('button');b.className=i===id?'on':'';b.onclick=()=>select(i)
  for(let v of [i,s.title,s.year]){let el=document.createElement('span');el.textContent=v;b.append(el)}
- let e=document.createElement('em');e.textContent=s.artist;b.children[1].append(e);rows.append(b)}
+ let e=document.createElement('em');e.textContent=s.artist;b.children[1].append(e);visible.push(i)
+ let row=document.createElement('div'),box=document.createElement('input');box.type='checkbox';box.ariaLabel='Karte '+i+' auswählen';box.checked=chosen.has(i);box.onchange=()=>{box.checked?chosen.add(i):chosen.delete(i);bulk()};row.append(box);row.append(b);rows.append(row)}
+ bulk()
  count.textContent=ids.length+' KARTEN · '+ids.filter(i=>track(data[i])).length+' DIREKTLINKS'
  notice.textContent=(saved?'':'Speichern im Browser nicht möglich. ')+(bad.length?'Eingaben prüfen bei '+bad.join(', '):'')+(dup.length?' Doppelter Song bei '+dup.join(', '):'')
- if(!id){rows.textContent='Leere Sammlung · Importiere eine Playlist oder kopiere Karten aus einer anderen Sammlung.';return true}
+ if(!id){rows.textContent='Leere Sammlung · Nutze „+ Karte“ oder importiere eine Playlist.';return true}
  mode.textContent=invalid(data[id])?'Eingaben prüfen':track(data[id])?'Direktlink':'Spotify-Suche beim Start'
  return !bad.length
 }
@@ -1587,8 +1703,9 @@ fields.forEach(f=>f.oninput=()=>{data[id]={...data[id],title:titleBox.value,arti
 function download(name,value){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([value],{type:'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 function exportPlayer(){if(!persist())return;let out={}
 for(let c of db.sets)for(let [k,s] of Object.entries(c.cards)){if(invalid(s))return alert(c.name+" / "+k+" prüfen");out[s.uid]={...s,title:s.title.trim(),artist:s.artist.trim(),spotify:s.spotify||'https://open.spotify.com/search/'+encodeURIComponent(s.artist+' '+s.title),linkType:s.spotify?'track':'search'}}
+if(!Object.keys(out).length)return alert('Keine Karten vorhanden.')
 let html=new TextDecoder().decode(Uint8Array.from(atob('PCFkb2N0eXBlIGh0bWw+CjxodG1sIGxhbmc9ImRlIj4KPGhlYWQ+CiAgPG1ldGEgY2hhcnNldD0idXRmLTgiPgogIDxtZXRhIG5hbWU9InZpZXdwb3J0IiBjb250ZW50PSJ3aWR0aD1kZXZpY2Utd2lkdGgsIGluaXRpYWwtc2NhbGU9MSwgdmlld3BvcnQtZml0PWNvdmVyIj4KICA8bWV0YSBuYW1lPSJ0aGVtZS1jb2xvciIgY29udGVudD0iIzE3MTcxNyI+CiAgPHRpdGxlPkZhbWlsaWVuLU11c2lrcXVpeiDigJMgRnVua3Rpb25zdGVzdDwvdGl0bGU+CiAgPHN0eWxlPgogICAgOnJvb3QgeyBjb2xvci1zY2hlbWU6IGRhcms7IGZvbnQtZmFtaWx5OiBzeXN0ZW0tdWksIC1hcHBsZS1zeXN0ZW0sIFNlZ29lIFVJLCBzYW5zLXNlcmlmOyB9CiAgICAqIHsgYm94LXNpemluZzogYm9yZGVyLWJveDsgfQogICAgYm9keSB7IG1hcmdpbjogMDsgbWluLWhlaWdodDogMTAwdmg7IG1pbi1oZWlnaHQ6IDEwMHN2aDsgYmFja2dyb3VuZDogIzE3MTcxNzsgY29sb3I6ICNmNWYyZWI7IGRpc3BsYXk6IGdyaWQ7IHBsYWNlLWl0ZW1zOiBjZW50ZXI7IHBhZGRpbmc6IDIycHg7IH0KICAgIG1haW4geyB3aWR0aDogbWluKDEwMCUsIDQ0MHB4KTsgdGV4dC1hbGlnbjogY2VudGVyOyB9CiAgICAuZXllYnJvdyB7IGNvbG9yOiAjYjZiMGE1OyBsZXR0ZXItc3BhY2luZzogLjEyZW07IHRleHQtdHJhbnNmb3JtOiB1cHBlcmNhc2U7IGZvbnQtc2l6ZTogLjcycmVtOyB9CiAgICBoMSB7IGZvbnQtc2l6ZTogY2xhbXAoMS43cmVtLCA3dncsIDIuNXJlbSk7IG1hcmdpbjogLjVyZW0gMCAxLjVyZW07IH0KICAgIC5wYW5lbCB7IGJhY2tncm91bmQ6ICMyNDI0MjQ7IGJvcmRlcjogMXB4IHNvbGlkICMzYTNhM2E7IGJvcmRlci1yYWRpdXM6IDIycHg7IHBhZGRpbmc6IDI4cHggMjJweDsgfQogICAgI3N0YXR1cyB7IGNvbG9yOiAjYzljMmI1OyBtaW4taGVpZ2h0OiAyLjhlbTsgbGluZS1oZWlnaHQ6IDEuNDsgfQogICAgI2NvdW50IHsgZm9udC1zaXplOiBjbGFtcCg1cmVtLCAyNXZ3LCA4cmVtKTsgbGluZS1oZWlnaHQ6IDEuMDU7IGZvbnQtd2VpZ2h0OiA3NTA7IG1hcmdpbjogMThweCAwOyBmb250LXZhcmlhbnQtbnVtZXJpYzogdGFidWxhci1udW1zOyB9CiAgICBidXR0b24geyB3aWR0aDogMTAwJTsgYm9yZGVyOiAwOyBib3JkZXItcmFkaXVzOiAxNHB4OyBwYWRkaW5nOiAxNnB4IDE4cHg7IG1hcmdpbi10b3A6IDEycHg7IGJhY2tncm91bmQ6ICNmMWM3NWI7IGNvbG9yOiAjMTcxNzE3OyBmb250LXNpemU6IDFyZW07IGZvbnQtd2VpZ2h0OiA3MDA7IGN1cnNvcjogcG9pbnRlcjsgfQogICAgYnV0dG9uLnNlY29uZGFyeSB7IGJhY2tncm91bmQ6ICMzYTNhM2E7IGNvbG9yOiAjZjVmMmViOyB9CiAgICBidXR0b246ZGlzYWJsZWQgeyBvcGFjaXR5OiAuNDU7IGN1cnNvcjogZGVmYXVsdDsgfQogICAgLnNtYWxsIHsgY29sb3I6ICNhOWE0OWE7IGZvbnQtc2l6ZTogLjgzcmVtOyBsaW5lLWhlaWdodDogMS41OyBtYXJnaW4tdG9wOiAxOHB4OyB9CiAgICAjc29uZ0luZm8geyBtYXJnaW4tdG9wOiAxOHB4OyBjb2xvcjogI2Q3ZDFjNjsgbGluZS1oZWlnaHQ6IDEuNTsgfQogICAgLmhpZGRlbiB7IGRpc3BsYXk6IG5vbmU7IH0KICAgIGNvZGUgeyBjb2xvcjogI2YxYzc1YjsgfQogIDwvc3R5bGU+CjwvaGVhZD4KPGJvZHk+CjxtYWluPgogIDxkaXYgY2xhc3M9ImV5ZWJyb3ciPkZ1bmt0aW9uc3Rlc3QgwrcgdjAuOCDCtyA1IFNvbmdzPC9kaXY+CiAgPGgxPk11c2lrLVplaXRyZWlzZTwvaDE+CiAgPHNlY3Rpb24gY2xhc3M9InBhbmVsIj4KICAgIDxidXR0b24gaWQ9ImxvZ2luQnRuIiBjbGFzcz0ic2Vjb25kYXJ5Ij5NaXQgU3BvdGlmeSB2ZXJiaW5kZW48L2J1dHRvbj48YnV0dG9uIGlkPSJsb2dvdXRCdG4iIGNsYXNzPSJzZWNvbmRhcnkgaGlkZGVuIj5TcG90aWZ5IGFibWVsZGVuPC9idXR0b24+PGRpdiBpZD0icGxheWVyU3RhdHVzIiBjbGFzcz0ic21hbGwiPlBsYXllciBub2NoIG5pY2h0IHZlcmJ1bmRlbjwvZGl2PjxkaXYgaWQ9InN0YXR1cyI+S2FydGUgd2lyZCBnZWxhZGVuIOKApjwvZGl2PgogICAgPGRpdiBpZD0iY291bnQiPuKAlDwvZGl2PgogICAgPGJ1dHRvbiBpZD0ic3RhcnRCdG4iIGNsYXNzPSJoaWRkZW4iPjMtU2VrdW5kZW4tQ291bnRkb3duPC9idXR0b24+CiAgICA8YnV0dG9uIGlkPSJmbGlwQnRuIiBjbGFzcz0ic2Vjb25kYXJ5IGhpZGRlbiI+VW1kcmVoLU1vZHVzIHRlc3RlbjwvYnV0dG9uPgogICAgPGJ1dHRvbiBpZD0icGxheUJ0biIgY2xhc3M9ImhpZGRlbiI+U29uZyBpbiBTcG90aWZ5IMO2ZmZuZW48L2J1dHRvbj4KICAgIDxidXR0b24gaWQ9InBhdXNlQnRuIiBjbGFzcz0ic2Vjb25kYXJ5IiBkaXNhYmxlZD5QYXVzZTwvYnV0dG9uPgogICAgPGJ1dHRvbiBpZD0icmV0cnlCdG4iIGNsYXNzPSJzZWNvbmRhcnkgaGlkZGVuIj5QbGF5ZXIgZXJuZXV0IHZlcmJpbmRlbjwvYnV0dG9uPgogICAgPGJ1dHRvbiBpZD0icmV2ZWFsQnRuIiBjbGFzcz0ic2Vjb25kYXJ5IGhpZGRlbiI+QXVmbMO2c3VuZyBhbnplaWdlbjwvYnV0dG9uPgogICAgPGJ1dHRvbiBpZD0iYWdhaW5CdG4iIGNsYXNzPSJzZWNvbmRhcnkgaGlkZGVuIj5adXIgVGVzdGF1c3dhaGw8L2J1dHRvbj4KICAgIDxkaXYgaWQ9InNvbmdJbmZvIiBjbGFzcz0iaGlkZGVuIj48L2Rpdj4KICA8L3NlY3Rpb24+CiAgPHAgY2xhc3M9InNtYWxsIj5Gw7xyIGRlbiBUZXN0OiDDlmZmbmUgPGNvZGU+P2lkPTAwMTwvY29kZT4gYmlzIDxjb2RlPj9pZD0wMDU8L2NvZGU+LiBEZXIgU3BvdGlmeS1QbGF5ZXIgbMOkdWZ0IGluIGRpZXNlciBCcm93c2Vyc2VpdGUuIEJlaW0gU2Nhbm5lbiBlaW5lciBuZXVlbiBLYXJ0ZSB3aXJkIGVyIG5ldSB2ZXJidW5kZW4uIERlciBQYXNjb3ctVGl0ZWwgd2lyZCDDvGJlciBkaWUgU3BvdGlmeS1TdWNoZSBlcm1pdHRlbHQuPC9wPgo8L21haW4+CjxzY3JpcHQ+CmNvbnN0IHNvbmdzID0gewogICIwMDEiOiB7IHRpdGxlOiAiRmlsbXJpc3MiLCBhcnRpc3Q6ICJLbm9jaGVuZmFicmlrIiwgeWVhcjogMTk5Nywgc3BvdGlmeTogImh0dHBzOi8vb3Blbi5zcG90aWZ5LmNvbS90cmFjay8yMVN5Ymd3SWJPaFhURVFkMTkzODllIiwgbGlua1R5cGU6ICJ0cmFjayIgfSwKICAiMDAyIjogeyB0aXRsZTogIkJybyBIeW1uIiwgYXJ0aXN0OiAiUGVubnl3aXNlIiwgeWVhcjogMTk5MSwgc3BvdGlmeTogImh0dHBzOi8vb3Blbi5zcG90aWZ5LmNvbS90cmFjay80elRTbkh4bkNtY0dzbmFPbG0wOGJlIiwgbGlua1R5cGU6ICJ0cmFjayIgfSwKICAiMDAzIjogeyB0aXRsZTogIlJlbGlnaW9uIiwgYXJ0aXN0OiAiU2xpbWUiLCB5ZWFyOiAxOTgzLCBzcG90aWZ5OiAiaHR0cHM6Ly9vcGVuLnNwb3RpZnkuY29tL3RyYWNrLzcyZG9NNnRCUk9hQWMwTWZVY01ycHQiLCBsaW5rVHlwZTogInRyYWNrIiB9LAogICIwMDQiOiB7IHRpdGxlOiAiw4R0aGlvcGllbiBkaWUgQm9tYmUiLCBhcnRpc3Q6ICJQYXNjb3ciLCB5ZWFyOiAyMDEwLCBzcG90aWZ5OiAiaHR0cHM6Ly9vcGVuLnNwb3RpZnkuY29tL3NlYXJjaC9QYXNjb3clMjAlQzMlODR0aGlvcGllbiUyMGRpZSUyMEJvbWJlIiwgbGlua1R5cGU6ICJzZWFyY2giIH0sCiAgIjAwNSI6IHsgdGl0bGU6ICJTY2hyZWkgbmFjaCBMaWViZSIsIGFydGlzdDogIkRpZSDDhHJ6dGUiLCB5ZWFyOiAxOTkzLCBzcG90aWZ5OiAiaHR0cHM6Ly9vcGVuLnNwb3RpZnkuY29tL3RyYWNrLzRQNFBIeFpRMUZjd1FLS25mRVBzQVoiLCBsaW5rVHlwZTogInRyYWNrIiB9Cn07CmNvbnN0IHBhcmFtcyA9IG5ldyBVUkxTZWFyY2hQYXJhbXMobG9jYXRpb24uc2VhcmNoKTsKY29uc3QgaWQgPSBwYXJhbXMuZ2V0KCdpZCcpIHx8ICcwMDEnOwpjb25zdCBzb25nID0gc29uZ3NbaWRdOwpjb25zdCBzdGF0dXNFbCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdzdGF0dXMnKTsKY29uc3QgY291bnRFbCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdjb3VudCcpOwpjb25zdCBzdGFydEJ0biA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdzdGFydEJ0bicpOwpjb25zdCBmbGlwQnRuID0gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ2ZsaXBCdG4nKTsKY29uc3QgcGxheUJ0biA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdwbGF5QnRuJyk7CmNvbnN0IHJldmVhbEJ0biA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdyZXZlYWxCdG4nKTsKY29uc3QgYWdhaW5CdG4gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnYWdhaW5CdG4nKTsKY29uc3Qgc29uZ0luZm8gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnc29uZ0luZm8nKTsKY29uc3QgY2xpZW50SWQgPSAnOGYxNGJhOTIxZDdkNGJjNTg1NjUyMjNhYzBjNzExNzEnOwpjb25zdCByZWRpcmVjdFVyaSA9ICdodHRwczovL2p1c3NlbDEyMy5naXRodWIuaW8vZmFtaWxpZW4taGl0c3Rlci8nOwpjb25zdCBsb2dpbkJ0biA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdsb2dpbkJ0bicpOwpjb25zdCBsb2dvdXRCdG4gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnbG9nb3V0QnRuJyk7CmNvbnN0IGtleSA9ICdoaXRzdGVyLnNwb3RpZnkudjYnOwpsZXQgYXV0aCA9IG51bGw7CnRyeSB7IGF1dGggPSBKU09OLnBhcnNlKGxvY2FsU3RvcmFnZS5nZXRJdGVtKGtleSkpOyB9IGNhdGNoIHt9CmNvbnN0IGI2NCA9IGJ5dGVzID0+IGJ0b2EoU3RyaW5nLmZyb21DaGFyQ29kZSguLi5ieXRlcykpLnJlcGxhY2UoL1wrL2csJy0nKS5yZXBsYWNlKC9cLy9nLCdfJykucmVwbGFjZSgvPSskLywnJyk7CmFzeW5jIGZ1bmN0aW9uIGxvZ2luKCkgewogIGNvbnN0IHZlcmlmaWVyID0gYjY0KGNyeXB0by5nZXRSYW5kb21WYWx1ZXMobmV3IFVpbnQ4QXJyYXkoNjQpKSk7CiAgY29uc3Qgc3RhdGUgPSBiNjQoY3J5cHRvLmdldFJhbmRvbVZhbHVlcyhuZXcgVWludDhBcnJheSgyNCkpKTsKICBzZXNzaW9uU3RvcmFnZS5zZXRJdGVtKCdoaXRzdGVyLnBrY2UnLCBKU09OLnN0cmluZ2lmeSh7dmVyaWZpZXIsc3RhdGUsaWR9KSk7CiAgY29uc3QgY2hhbGxlbmdlID0gYjY0KG5ldyBVaW50OEFycmF5KGF3YWl0IGNyeXB0by5zdWJ0bGUuZGlnZXN0KCdTSEEtMjU2JyxuZXcgVGV4dEVuY29kZXIoKS5lbmNvZGUodmVyaWZpZXIpKSkpOwogIGxvY2F0aW9uLmhyZWYgPSAnaHR0cHM6Ly9hY2NvdW50cy5zcG90aWZ5LmNvbS9hdXRob3JpemU/JyArIG5ldyBVUkxTZWFyY2hQYXJhbXMoe2NsaWVudF9pZDpjbGllbnRJZCxyZXNwb25zZV90eXBlOidjb2RlJyxyZWRpcmVjdF91cmk6cmVkaXJlY3RVcmksc2NvcGU6J3N0cmVhbWluZyB1c2VyLXJlYWQtZW1haWwgdXNlci1yZWFkLXByaXZhdGUgdXNlci1yZWFkLXBsYXliYWNrLXN0YXRlIHVzZXItbW9kaWZ5LXBsYXliYWNrLXN0YXRlJyxjb2RlX2NoYWxsZW5nZV9tZXRob2Q6J1MyNTYnLGNvZGVfY2hhbGxlbmdlOmNoYWxsZW5nZSxzdGF0ZX0pOwp9CmFzeW5jIGZ1bmN0aW9uIHRva2VuUmVxdWVzdChmaWVsZHMpIHsKICBjb25zdCByID0gYXdhaXQgZmV0Y2goJ2h0dHBzOi8vYWNjb3VudHMuc3BvdGlmeS5jb20vYXBpL3Rva2VuJyx7bWV0aG9kOidQT1NUJyxoZWFkZXJzOnsnQ29udGVudC1UeXBlJzonYXBwbGljYXRpb24veC13d3ctZm9ybS11cmxlbmNvZGVkJ30sYm9keTpuZXcgVVJMU2VhcmNoUGFyYW1zKHtjbGllbnRfaWQ6Y2xpZW50SWQsLi4uZmllbGRzfSl9KTsKICBjb25zdCBkYXRhID0gYXdhaXQgci5qc29uKCk7CiAgaWYgKCFyLm9rKSB0aHJvdyBuZXcgRXJyb3IoZGF0YS5lcnJvcl9kZXNjcmlwdGlvbiB8fCBkYXRhLmVycm9yIHx8ICdBbm1lbGR1bmcgZmVobGdlc2NobGFnZW4nKTsKICBhdXRoID0gey4uLmRhdGEscmVmcmVzaF90b2tlbjpkYXRhLnJlZnJlc2hfdG9rZW4gfHwgYXV0aD8ucmVmcmVzaF90b2tlbixleHBpcmVzOkRhdGUubm93KCkrZGF0YS5leHBpcmVzX2luKjEwMDB9OwogIGxvY2FsU3RvcmFnZS5zZXRJdGVtKGtleSxKU09OLnN0cmluZ2lmeShhdXRoKSk7Cn0KYXN5bmMgZnVuY3Rpb24gYXBpKHBhdGgsIG9wdGlvbnM9e30pIHsKICBpZiAoIWF1dGgpIHRocm93IG5ldyBFcnJvcignQml0dGUgenVlcnN0IG1pdCBTcG90aWZ5IHZlcmJpbmRlbi4nKTsKICBpZiAoRGF0ZS5ub3coKSA+IGF1dGguZXhwaXJlcy02MDAwMCkgewogICAgaWYgKCFhdXRoLnJlZnJlc2hfdG9rZW4pIHRocm93IG5ldyBFcnJvcignQml0dGUgZXJuZXV0IGFubWVsZGVuLicpOwogICAgYXdhaXQgdG9rZW5SZXF1ZXN0KHtncmFudF90eXBlOidyZWZyZXNoX3Rva2VuJyxyZWZyZXNoX3Rva2VuOmF1dGgucmVmcmVzaF90b2tlbn0pOwogIH0KICBjb25zdCByID0gYXdhaXQgZmV0Y2goJ2h0dHBzOi8vYXBpLnNwb3RpZnkuY29tL3YxJytwYXRoLHsuLi5vcHRpb25zLGhlYWRlcnM6e0F1dGhvcml6YXRpb246J0JlYXJlciAnK2F1dGguYWNjZXNzX3Rva2VuLCdDb250ZW50LVR5cGUnOidhcHBsaWNhdGlvbi9qc29uJ319KTsKICBpZiAoIXIub2spIHsgY29uc3QgZGF0YSA9IGF3YWl0IHIuanNvbigpLmNhdGNoKCgpPT4oe30pKTsgdGhyb3cgbmV3IEVycm9yKCdTcG90aWZ5ICcrci5zdGF0dXMrJzogJysoZGF0YS5lcnJvcj8ubWVzc2FnZSB8fCAnQW5mcmFnZSBmZWhsZ2VzY2hsYWdlbicpKTsgfQogIHJldHVybiByLnN0YXR1cz09PTIwNCA/IG51bGwgOiByLmpzb24oKTsKfQpsZXQgcGxheWVyLCBkZXZpY2VJZCwgYWN0aXZhdGlvbiwgcmVjb25uZWN0VGltZXIsIGF0dGVtcHRzPTAsIHN0YXJ0ZWRUcmFjaz1mYWxzZSwgcGF1c2VkPWZhbHNlOwpjb25zdCBwYXVzZUJ0bj1kb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncGF1c2VCdG4nKSwgcmV0cnlCdG49ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3JldHJ5QnRuJyk7CmZ1bmN0aW9uIGNvbnRyb2xzKCl7c3RhcnRCdG4uZGlzYWJsZWQ9ZmxpcEJ0bi5kaXNhYmxlZD0hZGV2aWNlSWQ7IHBhdXNlQnRuLmRpc2FibGVkPSFkZXZpY2VJZCB8fCAhc3RhcnRlZFRyYWNrO30KZnVuY3Rpb24gcmV0cnlDb25uZWN0aW9uKCl7Y2xlYXJUaW1lb3V0KHJlY29ubmVjdFRpbWVyKTsgaWYoIWF1dGggfHwgZGV2aWNlSWQpcmV0dXJuOyBzaG93KHJldHJ5QnRuKTsgaWYoYXR0ZW1wdHMrKzwyKSByZWNvbm5lY3RUaW1lcj1zZXRUaW1lb3V0KHJlY29ubmVjdCwyNTAwKTt9CmZ1bmN0aW9uIHJlY29ubmVjdCgpe2NsZWFyVGltZW91dChyZWNvbm5lY3RUaW1lcik7IGlmKGRldmljZUlkKXJldHVybjsgaWYocGxheWVyKXtwbGF5ZXIuZGlzY29ubmVjdCgpO3BsYXllcj1udWxsO30gaWYod2luZG93LlNwb3RpZnkpY29ubmVjdFBsYXllcigpO2Vsc2UgbG9hZFNkaygpO30KcmV0cnlCdG4ub25jbGljaz0oKT0+e2F0dGVtcHRzPTA7cmVjb25uZWN0KCk7fTsKZnVuY3Rpb24gc2V0UGF1c2VkKHZhbHVlKXtwYXVzZWQ9dmFsdWU7cGF1c2VCdG4udGV4dENvbnRlbnQ9cGF1c2VkPydGb3J0c2V0emVuJzonUGF1c2UnO30KcGF1c2VCdG4ub25jbGljaz1hc3luYygpPT57aWYoIXBsYXllcnx8IWRldmljZUlkKXJldHVybjtwYXVzZUJ0bi5kaXNhYmxlZD10cnVlO3RyeXtjb25zdCB0YXJnZXQ9IXBhdXNlZDtpZighdGFyZ2V0KXthd2FpdCBwbGF5ZXIuYWN0aXZhdGVFbGVtZW50KCk7YXdhaXQgcGxheWVyLnJlc3VtZSgpO31lbHNlIGF3YWl0IHBsYXllci5wYXVzZSgpO3NldFBhdXNlZCh0YXJnZXQpO31jYXRjaChlKXtzdGF0dXNFbC50ZXh0Q29udGVudD0nV2llZGVyZ2FiZXN0ZXVlcnVuZzogJytlLm1lc3NhZ2U7fWZpbmFsbHl7Y29udHJvbHMoKTt9fTsKY29uc3QgcGxheWVyU3RhdHVzID0gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3BsYXllclN0YXR1cycpOwphc3luYyBmdW5jdGlvbiBhY2Nlc3NUb2tlbigpIHsKICBpZiAoIWF1dGgpIHRocm93IG5ldyBFcnJvcignQml0dGUgbWl0IFNwb3RpZnkgdmVyYmluZGVuLicpOwogIGlmIChEYXRlLm5vdygpID4gYXV0aC5leHBpcmVzLTYwMDAwKSBhd2FpdCB0b2tlblJlcXVlc3Qoe2dyYW50X3R5cGU6J3JlZnJlc2hfdG9rZW4nLHJlZnJlc2hfdG9rZW46YXV0aC5yZWZyZXNoX3Rva2VufSk7CiAgcmV0dXJuIGF1dGguYWNjZXNzX3Rva2VuOwp9CmZ1bmN0aW9uIGNvbm5lY3RQbGF5ZXIoKSB7CiAgaWYgKCFhdXRoIHx8IHBsYXllciB8fCAhd2luZG93LlNwb3RpZnkpIHJldHVybjsKICBwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J1BsYXllciB2ZXJiaW5kZXQgc2ljaCDigKYnOwogIHBsYXllciA9IG5ldyBTcG90aWZ5LlBsYXllcih7bmFtZTonRmFtaWxpZW4gSGl0c3RlciBCcm93c2VyJyxnZXRPQXV0aFRva2VuOiBjYj0+YWNjZXNzVG9rZW4oKS50aGVuKGNiKS5jYXRjaChlPT5wbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9ZS5tZXNzYWdlKSx2b2x1bWU6MC43fSk7CiAgcGxheWVyLmFkZExpc3RlbmVyKCdyZWFkeScsKHtkZXZpY2VfaWR9KT0+e2RldmljZUlkPWRldmljZV9pZDtwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J0Jyb3dzZXItUGxheWVyIGJlcmVpdCc7Y2xlYXJUaW1lb3V0KHJlY29ubmVjdFRpbWVyKTthdHRlbXB0cz0wO2hpZGUocmV0cnlCdG4pO2NvbnRyb2xzKCk7fSk7CiAgcGxheWVyLmFkZExpc3RlbmVyKCdub3RfcmVhZHknLCgpPT57ZGV2aWNlSWQ9bnVsbDtwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J0Jyb3dzZXItUGxheWVyIG5pY2h0IHZlcmbDvGdiYXInO2NvbnRyb2xzKCk7cmV0cnlDb25uZWN0aW9uKCk7fSk7CiAgZm9yKGNvbnN0IGV2ZW50IG9mIFsnaW5pdGlhbGl6YXRpb25fZXJyb3InLCdhdXRoZW50aWNhdGlvbl9lcnJvcicsJ2FjY291bnRfZXJyb3InLCdwbGF5YmFja19lcnJvciddKSBwbGF5ZXIuYWRkTGlzdGVuZXIoZXZlbnQsKHttZXNzYWdlfSk9PntwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9ZXZlbnQrJzogJyttZXNzYWdlO30pOwogIHBsYXllci5hZGRMaXN0ZW5lcigncGxheWVyX3N0YXRlX2NoYW5nZWQnLHN0YXRlPT57aWYoc3RhdGUpe2lmKCFzdGF0ZS5wYXVzZWQpc3RhcnRlZFRyYWNrPXRydWU7c2V0UGF1c2VkKHN0YXRlLnBhdXNlZCk7Y29udHJvbHMoKTt9fSk7CiAgcGxheWVyLmFkZExpc3RlbmVyKCdhdXRvcGxheV9mYWlsZWQnLCgpPT57c3RhdHVzRWwudGV4dENvbnRlbnQ9J2lQaG9uZSBibG9ja2llcnQgQXVkaW8uIEJpdHRlIFdpZWRlcmdhYmUgZXJuZXV0IHZlcnN1Y2hlbi4nO3Nob3cocGxheUJ0bik7fSk7CiAgcGxheWVyLmNvbm5lY3QoKS50aGVuKG9rPT57aWYoIW9rKXtwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J1BsYXllci1WZXJiaW5kdW5nIGZlaGxnZXNjaGxhZ2VuJztyZXRyeUNvbm5lY3Rpb24oKTt9fSkuY2F0Y2goZT0+e3BsYXllclN0YXR1cy50ZXh0Q29udGVudD1lLm1lc3NhZ2U7cmV0cnlDb25uZWN0aW9uKCk7fSk7CiAgY2xlYXJUaW1lb3V0KHJlY29ubmVjdFRpbWVyKTtyZWNvbm5lY3RUaW1lcj1zZXRUaW1lb3V0KCgpPT57aWYoIWRldmljZUlkKXJldHJ5Q29ubmVjdGlvbigpO30sMTIwMDApOwp9CmZ1bmN0aW9uIGFjdGl2YXRlUGxheWVyKCl7CiAgaWYoIXBsYXllciB8fCAhZGV2aWNlSWQpe3N0YXR1c0VsLnRleHRDb250ZW50PSdCaXR0ZSB3YXJ0ZW4sIGJpcyBCcm93c2VyLVBsYXllciBiZXJlaXQgYW5nZXplaWd0IHdpcmQuJztyZXR1cm4gZmFsc2U7fQogIGFjdGl2YXRpb249UHJvbWlzZS5yZXNvbHZlKHBsYXllci5hY3RpdmF0ZUVsZW1lbnQoKSkudGhlbigoKT0+dHJ1ZSkuY2F0Y2goZT0+e3N0YXR1c0VsLnRleHRDb250ZW50PSdBdWRpby1Ba3RpdmllcnVuZzogJytlLm1lc3NhZ2U7cmV0dXJuIGZhbHNlO30pOwogIHJldHVybiB0cnVlOwp9CmFzeW5jIGZ1bmN0aW9uIHBsYXlWaWFBcGkoKSB7CiAgc3RhdHVzRWwudGV4dENvbnRlbnQgPSAnU3BvdGlmeS1XaWVkZXJnYWJlIHdpcmQgZ2VzdGFydGV0IOKApic7CiAgdHJ5IHsKICAgIGlmICghZGV2aWNlSWQpIHRocm93IG5ldyBFcnJvcignQnJvd3Nlci1QbGF5ZXIgbm9jaCBuaWNodCBiZXJlaXQuJyk7CiAgICBpZiAoIWFjdGl2YXRpb24gfHwgIWF3YWl0IGFjdGl2YXRpb24pIHRocm93IG5ldyBFcnJvcignQml0dGUgV2llZGVyZ2FiZSBlcm5ldXQgdmVyc3VjaGVuLCB1bSBBdWRpbyB6dSBha3RpdmllcmVuLicpOwogICAgbGV0IHRyYWNrID0gc29uZy5zcG90aWZ5Lm1hdGNoKC90cmFja1wvKFtBLVphLXowLTldKykvKT8uWzFdOwogICAgaWYgKCF0cmFjaykgewogICAgICBjb25zdCByZXN1bHQgPSBhd2FpdCBhcGkoJy9zZWFyY2g/JytuZXcgVVJMU2VhcmNoUGFyYW1zKHtxOmB0cmFjazoke3NvbmcudGl0bGV9IGFydGlzdDoke3NvbmcuYXJ0aXN0fWAsdHlwZTondHJhY2snLGxpbWl0Oic1J30pKTsKICAgICAgY29uc3QgbWF0Y2ggPSByZXN1bHQudHJhY2tzLml0ZW1zLmZpbmQodD0+dC5uYW1lLnRvTG93ZXJDYXNlKCk9PT1zb25nLnRpdGxlLnRvTG93ZXJDYXNlKCkgJiYgdC5hcnRpc3RzLnNvbWUoYT0+YS5uYW1lLnRvTG93ZXJDYXNlKCk9PT1zb25nLmFydGlzdC50b0xvd2VyQ2FzZSgpKSk7CiAgICAgIGlmICghbWF0Y2gpIHRocm93IG5ldyBFcnJvcignS2VpbiBlaW5kZXV0aWdlciBUcmFjayBnZWZ1bmRlbi4nKTsKICAgICAgdHJhY2s9bWF0Y2guaWQ7CiAgICB9CiAgICBhd2FpdCBhcGkoJy9tZS9wbGF5ZXIvcGxheT8nK25ldyBVUkxTZWFyY2hQYXJhbXMoe2RldmljZV9pZDpkZXZpY2VJZH0pLHttZXRob2Q6J1BVVCcsYm9keTpKU09OLnN0cmluZ2lmeSh7dXJpczpbJ3Nwb3RpZnk6dHJhY2s6Jyt0cmFja10scG9zaXRpb25fbXM6MH0pfSk7CiAgICBzdGFydGVkVHJhY2s9dHJ1ZTtzZXRQYXVzZWQoZmFsc2UpO3Nob3cocGF1c2VCdG4pO2NvbnRyb2xzKCk7c3RhdHVzRWwudGV4dENvbnRlbnQ9J1dpZWRlcmdhYmViZWZlaGwgZ2VzZW5kZXQuIEjDtnJzdCBkdSBNdXNpaz8nOwogICAgaGlkZShwbGF5QnRuKTsKICB9IGNhdGNoKGUpIHsgc3RhdHVzRWwudGV4dENvbnRlbnQ9ZS5tZXNzYWdlOyBzaG93KHBsYXlCdG4pOyB9Cn0KbG9naW5CdG4ub25jbGljaz0oKT0+bG9naW4oKS5jYXRjaChlPT5zdGF0dXNFbC50ZXh0Q29udGVudD1lLm1lc3NhZ2UpOwpsb2dvdXRCdG4ub25jbGljaz0oKT0+e2xvY2FsU3RvcmFnZS5yZW1vdmVJdGVtKGtleSk7cGxheWVyPy5kaXNjb25uZWN0KCk7bG9jYXRpb24ucmVsb2FkKCk7fTsKYXN5bmMgZnVuY3Rpb24gaW5pdEF1dGgoKSB7CiAgaWYocGFyYW1zLmhhcygnY29kZScpIHx8IHBhcmFtcy5oYXMoJ2Vycm9yJykpIHsKICAgIGNvbnN0IHBlbmRpbmc9SlNPTi5wYXJzZShzZXNzaW9uU3RvcmFnZS5nZXRJdGVtKCdoaXRzdGVyLnBrY2UnKSB8fCAnbnVsbCcpOwogICAgc2Vzc2lvblN0b3JhZ2UucmVtb3ZlSXRlbSgnaGl0c3Rlci5wa2NlJyk7CiAgICB0cnkgewogICAgICBpZihwYXJhbXMuaGFzKCdlcnJvcicpKSB0aHJvdyBuZXcgRXJyb3IoJ1Nwb3RpZnktQW5tZWxkdW5nIGFiZ2Vicm9jaGVuOiAnK3BhcmFtcy5nZXQoJ2Vycm9yJykpOwogICAgICBpZighcGVuZGluZyB8fCBwZW5kaW5nLnN0YXRlIT09cGFyYW1zLmdldCgnc3RhdGUnKSkgdGhyb3cgbmV3IEVycm9yKCdBbm1lbGRlc2l0enVuZyB1bmfDvGx0aWcuIEJpdHRlIGVybmV1dCBhbm1lbGRlbi4nKTsKICAgICAgYXdhaXQgdG9rZW5SZXF1ZXN0KHtncmFudF90eXBlOidhdXRob3JpemF0aW9uX2NvZGUnLGNvZGU6cGFyYW1zLmdldCgnY29kZScpLHJlZGlyZWN0X3VyaTpyZWRpcmVjdFVyaSxjb2RlX3ZlcmlmaWVyOnBlbmRpbmcudmVyaWZpZXJ9KTsKICAgICAgbG9jYXRpb24ucmVwbGFjZShyZWRpcmVjdFVyaSsnP2lkPScrZW5jb2RlVVJJQ29tcG9uZW50KHBlbmRpbmcuaWQpKTsgcmV0dXJuOwogICAgfSBjYXRjaChlKSB7IGhpc3RvcnkucmVwbGFjZVN0YXRlKG51bGwsJycsbG9jYXRpb24ucGF0aG5hbWUrJz9pZD0nK2VuY29kZVVSSUNvbXBvbmVudChwZW5kaW5nPy5pZCB8fCBpZCkpOyBzdGF0dXNFbC50ZXh0Q29udGVudD1lLm1lc3NhZ2U7IH0KICB9CiAgaWYoYXV0aCkge2hpZGUobG9naW5CdG4pO3Nob3cobG9nb3V0QnRuKTt9IGVsc2Uge3Nob3cobG9naW5CdG4pO2hpZGUobG9nb3V0QnRuKTt9Cn0KbGV0IHRpbWVyID0gbnVsbDsKbGV0IHNlbnNvckFjdGl2ZSA9IGZhbHNlOwpsZXQgaGFzU3RhcnRlZCA9IGZhbHNlOwpsZXQgcmV0dXJuaW5nRnJvbVNwb3RpZnkgPSBmYWxzZTsKZnVuY3Rpb24gc2hvdyhlbCkgeyBlbC5jbGFzc0xpc3QucmVtb3ZlKCdoaWRkZW4nKTsgfQpmdW5jdGlvbiBoaWRlKGVsKSB7IGVsLmNsYXNzTGlzdC5hZGQoJ2hpZGRlbicpOyB9CmZ1bmN0aW9uIHJldmVhbCgpIHsKICBzb25nSW5mby50ZXh0Q29udGVudCA9IGAke3NvbmcuYXJ0aXN0fSDigJMgJHtzb25nLnRpdGxlfSAoJHtzb25nLnllYXJ9KWA7CiAgc2hvdyhzb25nSW5mbyk7IHNob3coYWdhaW5CdG4pOyBoaWRlKHJldmVhbEJ0bik7CiAgc3RhdHVzRWwudGV4dENvbnRlbnQgPSAnQXVmbMO2c3VuZyc7IGNvdW50RWwudGV4dENvbnRlbnQgPSBzb25nLnllYXI7Cn0KZnVuY3Rpb24gcmVzZXQoKSB7CiAgY2xlYXJJbnRlcnZhbCh0aW1lcik7IGhhc1N0YXJ0ZWQgPSBmYWxzZTsgc2Vuc29yQWN0aXZlID0gZmFsc2U7IHJldHVybmluZ0Zyb21TcG90aWZ5ID0gZmFsc2U7CiAgc3RhdHVzRWwudGV4dENvbnRlbnQgPSBgVGVzdGthcnRlICR7aWR9IGVya2FubnRgOwogIGNvdW50RWwudGV4dENvbnRlbnQgPSAn4pmqJzsKICBzaG93KHN0YXJ0QnRuKTsgc2hvdyhmbGlwQnRuKTsgc2hvdyhwYXVzZUJ0bik7IGhpZGUocGxheUJ0bik7IGhpZGUocmV2ZWFsQnRuKTsgaGlkZShhZ2FpbkJ0bik7IGhpZGUoc29uZ0luZm8pOwogIHBsYXlCdG4udGV4dENvbnRlbnQgPSAnV2llZGVyZ2FiZSBlcm5ldXQgdmVyc3VjaGVuJzsKfQpmdW5jdGlvbiBjb3VudGRvd24oKSB7CiAgaWYgKGhhc1N0YXJ0ZWQpIHJldHVybjsKICBpZiAoIWF1dGgpIHsgc3RhdHVzRWwudGV4dENvbnRlbnQgPSAnQml0dGUgenVlcnN0IG1pdCBTcG90aWZ5IHZlcmJpbmRlbi4nOyByZXR1cm47IH0KICBoYXNTdGFydGVkID0gdHJ1ZTsgaGlkZShzdGFydEJ0bik7IGhpZGUoZmxpcEJ0bik7CiAgbGV0IG4gPSAzOyBjb3VudEVsLnRleHRDb250ZW50ID0gbjsgc3RhdHVzRWwudGV4dENvbnRlbnQgPSAnQ291bnRkb3duIGzDpHVmdCDigJMgZ2xlaWNoIHN0YXJ0ZXQgZGllIE11c2lrJzsKICB0aW1lciA9IHNldEludGVydmFsKCgpID0+IHsKICAgIG4tLTsKICAgIGlmIChuID4gMCkgY291bnRFbC50ZXh0Q29udGVudCA9IG47CiAgICBlbHNlIHsKICAgICAgY2xlYXJJbnRlcnZhbCh0aW1lcik7IGNvdW50RWwudGV4dENvbnRlbnQgPSAn4pa2JzsKICAgICAgc2hvdyhwbGF5QnRuKTsgc2hvdyhyZXZlYWxCdG4pOwogICAgICBwbGF5VmlhQXBpKCk7CiAgICB9CiAgfSwgMTAwMCk7Cn0Kc3RhcnRCdG4uYWRkRXZlbnRMaXN0ZW5lcignY2xpY2snLCAoKT0+e2lmKGFjdGl2YXRlUGxheWVyKCkpIGNvdW50ZG93bigpO30pOwpmdW5jdGlvbiBvcGVuU3BvdGlmeSgpIHsKICBzdGF0dXNFbC50ZXh0Q29udGVudCA9ICdTcG90aWZ5IHdpcmQgZ2XDtmZmbmV0LiBGYWxscyBuaWNodHMgcGFzc2llcnQsIG51dHplIGRlbiBFcnNhdHprbm9wZi4nOwogIHRyeSB7IHdpbmRvdy5vcGVuKHNvbmcuc3BvdGlmeSwgJ19ibGFuaycsICdub29wZW5lcixub3JlZmVycmVyJyk7IH0KICBjYXRjaCAoZSkgeyBzdGF0dXNFbC50ZXh0Q29udGVudCA9ICdBdXRvbWF0aXNjaGVyIEF1ZnJ1ZiBuaWNodCBtw7ZnbGljaC4gTnV0emUgZGVuIEVyc2F0emtub3BmLic7IH0KfQpwbGF5QnRuLmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJywgKCk9PntpZihhY3RpdmF0ZVBsYXllcigpKSBwbGF5VmlhQXBpKCk7fSk7CnJldmVhbEJ0bi5hZGRFdmVudExpc3RlbmVyKCdjbGljaycsIHJldmVhbCk7CmFnYWluQnRuLmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJywgKCkgPT4geyBsb2NhdGlvbi5ocmVmID0gbG9jYXRpb24ucGF0aG5hbWU7IH0pOwphc3luYyBmdW5jdGlvbiBlbmFibGVGbGlwTW9kZSgpIHsKICBpZighYWN0aXZhdGVQbGF5ZXIoKSkgcmV0dXJuOwogIHRyeSB7CiAgICBpZiAodHlwZW9mIERldmljZU9yaWVudGF0aW9uRXZlbnQgPT09ICd1bmRlZmluZWQnKSB0aHJvdyBuZXcgRXJyb3IoJ1NlbnNvciBuaWNodCB2ZXJmw7xnYmFyJyk7CiAgICBpZiAodHlwZW9mIERldmljZU9yaWVudGF0aW9uRXZlbnQucmVxdWVzdFBlcm1pc3Npb24gPT09ICdmdW5jdGlvbicpIHsKICAgICAgY29uc3QgcGVybWlzc2lvbiA9IGF3YWl0IERldmljZU9yaWVudGF0aW9uRXZlbnQucmVxdWVzdFBlcm1pc3Npb24oKTsKICAgICAgaWYgKHBlcm1pc3Npb24gIT09ICdncmFudGVkJykgdGhyb3cgbmV3IEVycm9yKCdTZW5zb3J6dWdyaWZmIG5pY2h0IGVybGF1YnQnKTsKICAgIH0KICAgIHNlbnNvckFjdGl2ZSA9IHRydWU7CiAgICBzdGF0dXNFbC50ZXh0Q29udGVudCA9ICdMZWdlIGRhcyBIYW5keSBmbGFjaCBtaXQgZGVtIERpc3BsYXkgbmFjaCB1bnRlbic7CiAgICBoaWRlKHN0YXJ0QnRuKTsgZmxpcEJ0bi50ZXh0Q29udGVudCA9ICdXYXJ0ZSBhdWYgVW1kcmVoZW4g4oCmJzsgZmxpcEJ0bi5kaXNhYmxlZCA9IHRydWU7CiAgICB3aW5kb3cuYWRkRXZlbnRMaXN0ZW5lcignZGV2aWNlb3JpZW50YXRpb24nLCBvbk9yaWVudGF0aW9uKTsKICB9IGNhdGNoIChlKSB7CiAgICBzdGF0dXNFbC50ZXh0Q29udGVudCA9ICdTZW5zb3IgbmljaHQgdmVyZsO8Z2JhciBvZGVyIG5pY2h0IGVybGF1YnQuIE51dHplIGRlbiBDb3VudGRvd24uJzsKICAgIHNob3coc3RhcnRCdG4pOyBmbGlwQnRuLnRleHRDb250ZW50ID0gJ1NlbnNvciBuaWNodCB2ZXJmw7xnYmFyJzsgZmxpcEJ0bi5kaXNhYmxlZCA9IHRydWU7CiAgfQp9CmZ1bmN0aW9uIG9uT3JpZW50YXRpb24oZXZlbnQpIHsKICBpZiAoIXNlbnNvckFjdGl2ZSB8fCBoYXNTdGFydGVkKSByZXR1cm47CiAgaWYgKHR5cGVvZiBldmVudC5iZXRhID09PSAnbnVtYmVyJyAmJiBNYXRoLmFicyhldmVudC5iZXRhKSA+IDE1NSAmJiB0eXBlb2YgZXZlbnQuZ2FtbWEgPT09ICdudW1iZXInICYmIE1hdGguYWJzKGV2ZW50LmdhbW1hKSA8IDI1KSB7CiAgICBzZW5zb3JBY3RpdmUgPSBmYWxzZTsKICAgIHdpbmRvdy5yZW1vdmVFdmVudExpc3RlbmVyKCdkZXZpY2VvcmllbnRhdGlvbicsIG9uT3JpZW50YXRpb24pOwogICAgY291bnRkb3duKCk7CiAgfQp9CmZsaXBCdG4uYWRkRXZlbnRMaXN0ZW5lcignY2xpY2snLCBlbmFibGVGbGlwTW9kZSk7CmlmIChzb25nKSByZXNldCgpOwplbHNlIHsKICBzdGF0dXNFbC50ZXh0Q29udGVudCA9IGBLYXJ0ZSAke2lkfSBuaWNodCBnZWZ1bmRlbmA7CiAgY291bnRFbC50ZXh0Q29udGVudCA9ICc/JzsgaGlkZShzdGFydEJ0bik7IGhpZGUoZmxpcEJ0bik7Cn0Kd2luZG93Lm9uU3BvdGlmeVdlYlBsYXliYWNrU0RLUmVhZHkgPSBjb25uZWN0UGxheWVyOwpmdW5jdGlvbiBsb2FkU2RrKCl7CiBpZih3aW5kb3cuU3BvdGlmeSl7Y29ubmVjdFBsYXllcigpO3JldHVybjt9CiBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnc3BvdGlmeS1zZGsnKT8ucmVtb3ZlKCk7CiBwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J1Nwb3RpZnktUGxheWVyIHdpcmQgZ2VsYWRlbiDigKYnOwogY29uc3Qgc2RrPWRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ3NjcmlwdCcpO3Nkay5pZD0nc3BvdGlmeS1zZGsnO3Nkay5hc3luYz10cnVlO3Nkay5zcmM9J2h0dHBzOi8vc2RrLnNjZG4uY28vc3BvdGlmeS1wbGF5ZXIuanMnOwogc2RrLm9uZXJyb3I9KCk9PntwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J1Nwb3RpZnkgU0RLIGtvbm50ZSBuaWNodCBnZWxhZGVuIHdlcmRlbic7cmV0cnlDb25uZWN0aW9uKCk7fTsKIGRvY3VtZW50LmhlYWQuYXBwZW5kQ2hpbGQoc2RrKTsKIGNsZWFyVGltZW91dChyZWNvbm5lY3RUaW1lcik7cmVjb25uZWN0VGltZXI9c2V0VGltZW91dCgoKT0+e2lmKCFkZXZpY2VJZClyZXRyeUNvbm5lY3Rpb24oKTt9LDE1MDAwKTsKfQpjb250cm9scygpOwppbml0QXV0aCgpLnRoZW4oKCk9PntpZihhdXRoKWxvYWRTZGsoKTt9KS5jYXRjaChlPT5zdGF0dXNFbC50ZXh0Q29udGVudD1lLm1lc3NhZ2UpOwo8L3NjcmlwdD4KPC9ib2R5Pgo8L2h0bWw+Cg=='),c=>c.charCodeAt(0)))
-download('index.html',html.slice(0,html.indexOf('const songs')).replace('5 Songs',Object.keys(out).length+' Songs').replace('?id=005','?id='+Object.keys(out).at(-1))+'const songs = '+JSON.stringify(out).replaceAll('<','\\u003c')+';\n'+html.slice(html.indexOf('const params')))}
+download('index.html',html.slice(0,html.indexOf('const songs')).replace('5 Songs',Object.keys(out).length+' Songs').replace(/Für den Test:.*?bis <code>.*?<\/code>\./,'Scanne den QR-Code einer Karte.')+'const songs = '+JSON.stringify(out).replaceAll('<','\\u003c')+';\n'+html.slice(html.indexOf('const params')).replace("|| '001'","|| '"+(out['001']?'001':db.sets.find(c=>Object.keys(c.cards).length).cards[Object.keys(db.sets.find(c=>Object.keys(c.cards).length).cards).sort((a,b)=>a-b)[0]].uid)+"'"))}
 function csv(){if(persist()&&ids.length&&listCards())download(db.sets[db.active].name+'.csv','\ufeffNummer;Titel;Interpret;Jahr;Spotify;QR-Link;Album;Dauer\r\n'+ids.map(i=>{let s=data[i];return [i,s.title,s.artist,s.year,s.spotify,base+data[i].uid,s.album||"",s.duration||""].map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(';')}).join('\r\n'))}
 function printCards(){if(!persist()||!ids.length)return;sheet.innerHTML=ids.map(i=>'<div>'+qr(i)+i+' · '+data[i].uid+'</div>').join('');print()}
 const redirect_uri='https://jussel123.github.io/familien-hitster/manager.html',client_id='8f14ba921d7d4bc58565223ac0c71171'
