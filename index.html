@@ -26,7 +26,7 @@
 </head>
 <body>
 <main>
-  <div class="eyebrow">Funktionstest · 5 Songs</div>
+  <div class="eyebrow">Funktionstest · v0.4 · 5 Songs</div>
   <h1>Musik-Zeitreise</h1>
   <section class="panel">
     <div id="status">Karte wird geladen …</div>
@@ -38,7 +38,7 @@
     <button id="againBtn" class="secondary hidden">Zur Testauswahl</button>
     <div id="songInfo" class="hidden"></div>
   </section>
-  <p class="small">Für den Test: Öffne <code>?id=001</code> bis <code>?id=005</code>. Spotify startet nach einem Fingertipp. Beim Pascow-Song öffnet sich zunächst die Spotify-Suche, weil kein verlässlicher direkter Track-Link gefunden wurde.</p>
+  <p class="small">Für den Test: Öffne <code>?id=001</code> bis <code>?id=005</code>. Spotify wird nach dem Countdown automatisch aufgerufen. Falls nötig, nutze den Ersatzknopf. Beim Pascow-Song öffnet sich zunächst die Spotify-Suche, weil kein verlässlicher direkter Track-Link gefunden wurde.</p>
 </main>
 <script>
 const songs = {
@@ -75,7 +75,7 @@ function reset() {
   statusEl.textContent = `Testkarte ${id} erkannt`;
   countEl.textContent = '♪';
   show(startBtn); show(flipBtn); hide(playBtn); hide(revealBtn); hide(againBtn); hide(songInfo);
-  playBtn.textContent = song.linkType === 'search' ? 'Song in Spotify suchen' : 'Song in Spotify öffnen';
+  playBtn.textContent = song.linkType === 'search' ? 'Spotify-Suche manuell öffnen' : 'Spotify manuell öffnen';
 }
 function countdown() {
   if (hasStarted) return;
@@ -86,22 +86,18 @@ function countdown() {
     if (n > 0) countEl.textContent = n;
     else {
       clearInterval(timer); countEl.textContent = '▶';
-      statusEl.textContent = 'Bereit! Tippe, um den Song zu öffnen.';
       show(playBtn); show(revealBtn);
+      openSpotify();
     }
   }, 1000);
 }
 startBtn.addEventListener('click', countdown);
-playBtn.addEventListener('click', () => {
-  // Open Spotify separately so the game stays open in its original tab.
-  // Keep this directly inside the click handler to avoid popup blockers.
-  const spotifyWindow = window.open(song.spotify, '_blank', 'noopener,noreferrer');
-  if (!spotifyWindow) {
-    statusEl.textContent = 'Der neue Tab wurde blockiert. Erlaube Pop-ups für diese Seite oder öffne den Spotify-Link manuell.';
-  } else {
-    statusEl.textContent = 'Spotify wurde in einem neuen Tab geöffnet. Das Spiel bleibt hier geöffnet.';
-  }
-});
+function openSpotify() {
+  statusEl.textContent = 'Spotify wird geöffnet. Falls nichts passiert, nutze den Ersatzknopf.';
+  try { window.open(song.spotify, '_blank', 'noopener,noreferrer'); }
+  catch (e) { statusEl.textContent = 'Automatischer Aufruf nicht möglich. Nutze den Ersatzknopf.'; }
+}
+playBtn.addEventListener('click', openSpotify);
 revealBtn.addEventListener('click', reveal);
 againBtn.addEventListener('click', () => { location.href = location.pathname; });
 async function enableFlipMode() {
