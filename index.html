@@ -8,7 +8,7 @@
   <style>
     :root { color-scheme: dark; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100svh; background: #171717; color: #f5f2eb; display: grid; place-items: center; padding: 22px; }
+    body { margin: 0; min-height: 100vh; min-height: 100svh; background: #171717; color: #f5f2eb; display: grid; place-items: center; padding: 22px; }
     main { width: min(100%, 440px); text-align: center; }
     .eyebrow { color: #b6b0a5; letter-spacing: .12em; text-transform: uppercase; font-size: .72rem; }
     h1 { font-size: clamp(1.7rem, 7vw, 2.5rem); margin: .5rem 0 1.5rem; }
@@ -26,7 +26,7 @@
 </head>
 <body>
 <main>
-  <div class="eyebrow">Funktionstest · v0.6 · 5 Songs</div>
+  <div class="eyebrow">Funktionstest · v0.7 · 5 Songs</div>
   <h1>Musik-Zeitreise</h1>
   <section class="panel">
     <button id="loginBtn" class="secondary">Mit Spotify verbinden</button><button id="logoutBtn" class="secondary hidden">Spotify abmelden</button><div id="playerStatus" class="small">Player noch nicht verbunden</div><div id="status">Karte wird geladen …</div>
@@ -34,6 +34,8 @@
     <button id="startBtn" class="hidden">3-Sekunden-Countdown</button>
     <button id="flipBtn" class="secondary hidden">Umdreh-Modus testen</button>
     <button id="playBtn" class="hidden">Song in Spotify öffnen</button>
+    <button id="pauseBtn" class="secondary hidden">Pause</button>
+    <button id="retryBtn" class="secondary hidden">Player erneut verbinden</button>
     <button id="revealBtn" class="secondary hidden">Auflösung anzeigen</button>
     <button id="againBtn" class="secondary hidden">Zur Testauswahl</button>
     <div id="songInfo" class="hidden"></div>
@@ -91,7 +93,14 @@ async function api(path, options={}) {
   if (!r.ok) { const data = await r.json().catch(()=>({})); throw new Error('Spotify '+r.status+': '+(data.error?.message || 'Anfrage fehlgeschlagen')); }
   return r.status===204 ? null : r.json();
 }
-let player, deviceId, activation;
+let player, deviceId, activation, reconnectTimer, attempts=0, startedTrack=false, paused=false;
+const pauseBtn=document.getElementById('pauseBtn'), retryBtn=document.getElementById('retryBtn');
+function controls(){startBtn.disabled=flipBtn.disabled=!deviceId; pauseBtn.disabled=!deviceId;}
+function retryConnection(){clearTimeout(reconnectTimer); if(!auth || deviceId)return; show(retryBtn); if(attempts++<2) reconnectTimer=setTimeout(reconnect,2500);}
+function reconnect(){clearTimeout(reconnectTimer); if(deviceId)return; if(player){player.disconnect();player=null;} if(window.Spotify)connectPlayer();else loadSdk();}
+retryBtn.onclick=()=>{attempts=0;reconnect();};
+function setPaused(value){paused=value;pauseBtn.textContent=paused?'Fortsetzen':'Pause';}
+pauseBtn.onclick=async()=>{if(!player||!deviceId)return;pauseBtn.disabled=true;try{const target=!paused;if(!target){await player.activateElement();await player.resume();}else await player.pause();setPaused(target);}catch(e){statusEl.textContent='Wiedergabesteuerung: '+e.message;}finally{controls();}};
 const playerStatus = document.getElementById('playerStatus');
 async function accessToken() {
   if (!auth) throw new Error('Bitte mit Spotify verbinden.');
@@ -102,11 +111,13 @@ function connectPlayer() {
   if (!auth || player || !window.Spotify) return;
   playerStatus.textContent='Player verbindet sich …';
   player = new Spotify.Player({name:'Familien Hitster Browser',getOAuthToken: cb=>accessToken().then(cb).catch(e=>playerStatus.textContent=e.message),volume:0.7});
-  player.addListener('ready',({device_id})=>{deviceId=device_id;playerStatus.textContent='Browser-Player bereit';});
-  player.addListener('not_ready',()=>{deviceId=null;playerStatus.textContent='Browser-Player nicht verfügbar';});
+  player.addListener('ready',({device_id})=>{deviceId=device_id;playerStatus.textContent='Browser-Player bereit';clearTimeout(reconnectTimer);attempts=0;hide(retryBtn);controls();});
+  player.addListener('not_ready',()=>{deviceId=null;playerStatus.textContent='Browser-Player nicht verfügbar';controls();retryConnection();});
   for(const event of ['initialization_error','authentication_error','account_error','playback_error']) player.addListener(event,({message})=>{playerStatus.textContent=event+': '+message;});
+  player.addListener('player_state_changed',state=>{if(state && startedTrack)setPaused(state.paused);});
   player.addListener('autoplay_failed',()=>{statusEl.textContent='iPhone blockiert Audio. Bitte Wiedergabe erneut versuchen.';show(playBtn);});
-  player.connect().then(ok=>{if(!ok)playerStatus.textContent='Player-Verbindung fehlgeschlagen';}).catch(e=>playerStatus.textContent=e.message);
+  player.connect().then(ok=>{if(!ok){playerStatus.textContent='Player-Verbindung fehlgeschlagen';retryConnection();}}).catch(e=>{playerStatus.textContent=e.message;retryConnection();});
+  clearTimeout(reconnectTimer);reconnectTimer=setTimeout(()=>{if(!deviceId)retryConnection();},12000);
 }
 function activatePlayer(){
   if(!player || !deviceId){statusEl.textContent='Bitte warten, bis Browser-Player bereit angezeigt wird.';return false;}
@@ -126,7 +137,7 @@ async function playViaApi() {
       track=match.id;
     }
     await api('/me/player/play?'+new URLSearchParams({device_id:deviceId}),{method:'PUT',body:JSON.stringify({uris:['spotify:track:'+track],position_ms:0})});
-    statusEl.textContent='Wiedergabebefehl gesendet. Hörst du Musik?';
+    startedTrack=true;setPaused(false);show(pauseBtn);controls();statusEl.textContent='Wiedergabebefehl gesendet. Hörst du Musik?';
     hide(playBtn);
   } catch(e) { statusEl.textContent=e.message; show(playBtn); }
 }
@@ -160,7 +171,7 @@ function reset() {
   clearInterval(timer); hasStarted = false; sensorActive = false; returningFromSpotify = false;
   statusEl.textContent = `Testkarte ${id} erkannt`;
   countEl.textContent = '♪';
-  show(startBtn); show(flipBtn); hide(playBtn); hide(revealBtn); hide(againBtn); hide(songInfo);
+  show(startBtn); show(flipBtn); hide(pauseBtn); hide(playBtn); hide(revealBtn); hide(againBtn); hide(songInfo);
   playBtn.textContent = 'Wiedergabe erneut versuchen';
 }
 function countdown() {
@@ -219,7 +230,17 @@ else {
   countEl.textContent = '?'; hide(startBtn); hide(flipBtn);
 }
 window.onSpotifyWebPlaybackSDKReady = connectPlayer;
-initAuth().then(()=>{if(auth){const sdk=document.createElement('script');sdk.src='https://sdk.scdn.co/spotify-player.js';sdk.onerror=()=>playerStatus.textContent='Spotify SDK konnte nicht geladen werden';document.head.appendChild(sdk);}}).catch(e=>statusEl.textContent=e.message);
+function loadSdk(){
+ if(window.Spotify){connectPlayer();return;}
+ document.getElementById('spotify-sdk')?.remove();
+ playerStatus.textContent='Spotify-Player wird geladen …';
+ const sdk=document.createElement('script');sdk.id='spotify-sdk';sdk.async=true;sdk.src='https://sdk.scdn.co/spotify-player.js';
+ sdk.onerror=()=>{playerStatus.textContent='Spotify SDK konnte nicht geladen werden';retryConnection();};
+ document.head.appendChild(sdk);
+ clearTimeout(reconnectTimer);reconnectTimer=setTimeout(()=>{if(!deviceId)retryConnection();},15000);
+}
+controls();
+initAuth().then(()=>{if(auth)loadSdk();}).catch(e=>statusEl.textContent=e.message);
 </script>
 </body>
 </html>
