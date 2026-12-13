@@ -26,7 +26,7 @@
 </head>
 <body>
 <main>
-  <div class="eyebrow">Player · v0.9 · 104 Songs</div>
+  <div class="eyebrow">Player · v1.0 · 104 Songs</div>
   <h1>Musik-Zeitreise</h1>
   <section class="panel">
     <button id="loginBtn" class="secondary">Mit Spotify verbinden</button><button id="logoutBtn" class="secondary hidden">Spotify abmelden</button><div id="playerStatus" class="small">Player noch nicht verbunden</div><div id="status">Karte wird geladen …</div>
@@ -35,12 +35,12 @@
     <button id="startBtn" class="hidden">3-Sekunden-Countdown</button>
     <button id="flipBtn" class="secondary hidden">Umdreh-Modus</button>
     <button id="playBtn" class="hidden">Song in Spotify öffnen</button>
-    <button id="pauseBtn" class="secondary" disabled>Pause</button>
+    <button id="pauseBtn" class="secondary hidden" disabled>Pause</button>
     <button id="retryBtn" class="secondary hidden">Player erneut verbinden</button>
     <button id="revealBtn" class="secondary hidden">Auflösung anzeigen</button>
-    <button id="againBtn" class="secondary hidden">Zur Testauswahl</button>
+    <button id="againBtn" class="secondary hidden">Zur Startseite</button>
     <div id="songInfo" class="hidden"></div>
-  <button id="next">Nächste Karte</button></section>
+  <button id="next">Nächste Karte</button><details style="margin-top:16px"><summary id="roundStats">Spielrunde</summary><button class="secondary" id="newRound">Neue Runde</button></details></section>
   <p class="small">Nach dem Scan startet der Countdown, wenn Spotify bereit ist. Die Kamera bleibt bis zum nächsten Tippen aus.</p>
 </main>
 <script>
@@ -132,7 +132,7 @@ async function playViaApi() { next.disabled=playBtn.disabled=true;
       track=match.id;
     }
     await api('/me/player/play?'+new URLSearchParams({device_id:deviceId}),{method:'PUT',body:JSON.stringify({uris:['spotify:track:'+track],position_ms:0})});
-    startedTrack=true;setPaused(false);show(pauseBtn);controls();statusEl.textContent='Song gestartet';
+    played.add(songKey());statsUpdate();startedTrack=true;setPaused(false);show(pauseBtn);controls();statusEl.textContent='Song gestartet';
     hide(playBtn);
   } catch(e) { statusEl.textContent=e.message; show(playBtn); }finally{next.disabled=playBtn.disabled=false}
 }
@@ -164,7 +164,7 @@ function reveal() {
 }
 function reset() {
   clearInterval(timer); hasStarted = false; sensorActive = false; returningFromSpotify = false;
-  statusEl.textContent = `Karte ${id} erkannt`;
+  statusEl.textContent = played.has(songKey())?'Schon gespielt · zum Wiederholen Countdown antippen.':`Karte ${id} erkannt`;
   countEl.textContent = '♪';
   show(startBtn); show(flipBtn); flipBtn.textContent='Umdreh-Modus'; controls(); hide(pauseBtn); hide(playBtn); hide(revealBtn); hide(againBtn); hide(songInfo);
   playBtn.textContent = 'Wiedergabe erneut versuchen';
@@ -229,7 +229,7 @@ function closeScan(){
  hide(box);show(next);show(countEl);
 }
 function cancelScan(message='Scan abgebrochen'){
- closeScan();statusEl.textContent=message;
+ closeScan();if(song){reset();if(startedTrack){show(pauseBtn);show(revealBtn);controls()}}statusEl.textContent=message;
 }
 document.querySelector('#cancel').onclick=()=>cancelScan();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!box.classList.contains('hidden'))cancelScan()});
@@ -246,7 +246,7 @@ function frame(n){
  if(u&&u.origin+u.pathname===redirectUri&&k&&Object.hasOwn(songs,k)){
  closeScan();id=k;song=songs[k];history.replaceState(null,'','?id='+encodeURIComponent(id));
  reset();next.textContent='Nächste Karte';
- if(deviceId&&activation)countdown();
+ if(deviceId&&activation&&!played.has(songKey()))countdown();
  return;
  }
  statusEl.textContent='Unbekannte Karte. Prüfe deinen Player-Export.';
@@ -276,6 +276,15 @@ next.onclick=async()=>{
  frame(n);
  }catch(e){if(n===session)cancelScan(e.name==='NotAllowedError'?'Erlaube den Kamerazugriff in den Website-Einstellungen.':'Kamera nicht verfügbar. Bitte erneut versuchen.')}
 };
+const played=new Set();
+try{for(const t of JSON.parse(sessionStorage.getItem('runde1')||'[]'))played.add(t)}catch{}
+function songKey(){return song.spotify.match(/track\/([A-Za-z0-9]+)/)?.[1]||song.spotify}
+function statsUpdate(){
+ document.getElementById('roundStats').textContent='Runde · '+played.size+' verschiedene Songs gestartet';
+ try{sessionStorage.setItem('runde1',JSON.stringify([...played]))}catch{}
+}
+document.getElementById('newRound').onclick=()=>{if(confirm('Rundenzähler zurücksetzen?')){played.clear();statsUpdate();if(song&&!hasStarted)reset()}}
+statsUpdate()
 if(song)reset();
 else if(!id){hide(pauseBtn);next.textContent='Erste Karte scannen';countEl.textContent='♪';statusEl.textContent='Verbinde Spotify und scanne die erste Karte.'}
 else {
