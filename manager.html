@@ -1,8 +1,8 @@
-<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Kartenmanager · 1.0</title>
+<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Kartenmanager · 1.1</title>
 <style>
 *{box-sizing:border-box}body{margin:5vw auto;padding:0 4%;max-width:1180px;background:#f5f3ec;color:#192f2c;font:16px system-ui}header,nav,main{display:flex;gap:12px;flex-wrap:wrap;align-items:center}header{justify-content:space-between}b,small{font:bold 13px monospace;letter-spacing:1px}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.055em;margin:8px 0 22px}button,input{font:inherit;border:1px solid #c9cfc8;padding:11px;border-radius:9px;background:white;color:inherit}button{cursor:pointer;font-weight:600}button:hover,.on{background:#d7f499}nav{margin:10px 0 22px}main{align-items:flex-start;gap:24px}section{flex:2 1 420px}article{flex:1 1 285px;background:#193732;color:white;padding:22px;border-radius:18px}section #rows button{display:grid;width:100%;text-align:left;grid-template-columns:45px 1fr auto;align-items:center;margin-bottom:5px;border-color:transparent}em{display:block;font:14px system-ui;opacity:.78}input{width:100%;color:#192f2c;margin:5px 0 12px}label,p{font-size:14px;line-height:1.5}svg{width:146px;display:block;margin:14px auto}a{color:#d7f499}#notice{color:#994113}footer{margin:24px 0;font-size:14px}@media print{body>*{display:none!important}body #sheet{display:grid!important;grid-template-columns:repeat(2,1fr);text-align:center}#sheet div{break-inside:avoid}svg{width:36mm}}
 </style>
-<header><b>● FAMILIEN-HITSTER / 1.0</b><small id=count></small></header><h1>Kartenmanager</h1>
+<header><b>● FAMILIEN-HITSTER / 1.1</b><small id=count></small></header><h1>Kartenmanager</h1>
 <style>#importer{background:#e2ebdb;padding:20px;border-radius:16px;margin-bottom:20px}#preview{max-height:300px;overflow:auto}#preview label{display:block;padding:9px;border-bottom:1px solid #becdbb;cursor:pointer}#preview input{width:auto;margin:0 10px 0 0}#msg{overflow-wrap:anywhere}#actions{margin-top:12px}</style>
 <style>select{font:inherit;padding:11px;border:1px solid #bbb;border-radius:9px;max-width:100%}#picker{flex:1;font-weight:bold}#audit{display:block;margin:10px 0 20px}#copyBar{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}#copyBar[hidden]{display:none}#copyTarget{flex:1}#num{overflow-wrap:anywhere}</style>
 <style>
@@ -56,7 +56,20 @@ main{margin-top:15px;gap:16px}
 #editor a{font-size:14px}footer{color:#52685d;line-height:1.55}
 @media(max-width:800px){main{display:block}section{padding:12px}#editor{margin-top:12px}.tools button{padding:7px;font-size:13px}#picker{flex-basis:100%}input,select{font-size:16px}#rows button{grid-template-columns:29px 1fr auto;padding:7px}body{margin-top:14px}}
 </style>
-<p id=notice></p><main><section><div class="heading"><h2>Karten</h2><button class=on onclick="newCard()">+ Karte</button></div><input id=filterBox placeholder="Titel, Band, Jahr oder Nummer suchen" oninput="listCards()"><nav id=filters><select id=sortBox aria-label="Sortierung" onchange="listCards()"><option value=num>Kartennummer</option><option value=year>Jahr</option><option value=artist>Interpret</option><option value=title>Titel</option></select>
+<style>
+#sampleDialog{width:min(380px,85vw);box-sizing:border-box;border:0;border-radius:18px;padding:20px;text-align:center;color:#182022;background:white;overflow-wrap:anywhere}
+#sampleDialog::backdrop{background:#101820aa}
+#sampleCode svg{width:min(100%,42vh);display:block;margin:auto}
+#sampleDialog button{margin:5px}
+#sampleStart{width:100%;margin:0 0 10px}
+</style>
+<dialog id=sampleDialog aria-labelledby=sampleHeading>
+<b id=sampleHeading>QR-Stichprobe</b>
+<div id=sampleCode></div>
+<strong id=sampleSong></strong><p id=sampleMeta></p>
+<button class=on id=sampleNext onclick="drawSample()">Nächste Karte</button>
+<button onclick="sampleDialog.close()">Schließen</button>
+</dialog><p id=notice></p><main><section><div class="heading"><h2>Karten</h2><button class=on onclick="newCard()">+ Karte</button></div><button id=sampleStart onclick="startSample()">QR-Stichprobe starten</button><input id=filterBox placeholder="Titel, Band, Jahr oder Nummer suchen" oninput="listCards()"><nav id=filters><select id=sortBox aria-label="Sortierung" onchange="listCards()"><option value=num>Kartennummer</option><option value=year>Jahr</option><option value=artist>Interpret</option><option value=title>Titel</option></select>
 <button id=direction onclick="reverseSort()">↑ Aufsteigend</button>
 <select id=reviewBox aria-label="Prüfstatus" onchange="listCards()"><option value="">Alle Prüfstände</option><option value=unchecked>Jahr ungeprüft</option><option value=checked>Jahr geprüft</option><option value=remaster>Remaster-Verdacht</option><option value=missing>Ohne Direktlink</option><option value=duplicate>Doppelte Songs</option><option value=cross>In anderen Sammlungen</option></select>
 <select id=printBox aria-label="Druckstatus" onchange="listCards()"><option value="">Alle Druckstände</option><option value=open>Ungedruckt</option><option value=done>Gedruckt</option></select><button onclick="resetView();listCards()">Zurücksetzen</button></nav>
@@ -12113,7 +12126,25 @@ function sortedIds(){
  let f=sortBox.value||'num'
  return ids.slice().sort((a,b)=>sign*((f==='num'?a-b:f==='year'?data[a].year-data[b].year:data[a][f].localeCompare(data[b][f],'de',{sensitivity:'base'}))||a-b))
 }
+let samplePool=[]
+function startSample(){
+ if(!visible.length)return
+ samplePool=visible.slice()
+ drawSample()
+ sampleDialog.showModal()
+}
+function drawSample(){
+ if(!samplePool.length)return
+ const [k]=samplePool.splice(Math.floor(Math.random()*samplePool.length),1)
+ const song=data[k]
+ sampleCode.innerHTML=qr(k)
+ sampleSong.textContent=song.artist+' – '+song.title+' ('+(song.year||'Jahr offen')+')'
+ sampleMeta.textContent='Karte '+k+' · '+(visible.length-samplePool.length)+' von '+visible.length
+ sampleNext.disabled=!samplePool.length
+ sampleNext.textContent=samplePool.length?'Nächste Karte':'Alle Karten gezeigt'
+}
 function summaryView(info){
+ sampleStart.disabled=!visible.length
  let n=ids.filter(k=>data[k].checked).length
  meter.max=ids.length||1;meter.value=n
  totals.textContent=n+' von '+ids.length+' Jahren geprüft · '+ids.filter(k=>!data[k].printed).length+' ungedruckt'
