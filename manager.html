@@ -1,0 +1,1667 @@
+<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Kartenmanager · 0.3</title>
+<style>
+*{box-sizing:border-box}body{margin:5vw auto;padding:0 4%;max-width:1180px;background:#f5f3ec;color:#192f2c;font:16px system-ui}header,nav,main{display:flex;gap:12px;flex-wrap:wrap;align-items:center}header{justify-content:space-between}b,small{font:bold 13px monospace;letter-spacing:1px}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.055em;margin:8px 0 22px}button,input{font:inherit;border:1px solid #c9cfc8;padding:11px;border-radius:9px;background:white;color:inherit}button{cursor:pointer;font-weight:600}button:hover,.on{background:#d7f499}nav{margin:10px 0 22px}main{align-items:flex-start;gap:24px}section{flex:2 1 420px}article{flex:1 1 285px;background:#193732;color:white;padding:22px;border-radius:18px}section button{display:grid;width:100%;text-align:left;grid-template-columns:45px 1fr auto;align-items:center;margin-bottom:5px;border-color:transparent}em{display:block;font:14px system-ui;opacity:.78}input{width:100%;color:#192f2c;margin:5px 0 12px}label,p{font-size:14px;line-height:1.5}svg{width:146px;display:block;margin:14px auto}a{color:#d7f499}#notice{color:#994113}footer{margin:24px 0;font-size:14px}@media print{body>*{display:none!important}body #sheet{display:grid!important;grid-template-columns:repeat(2,1fr);text-align:center}#sheet div{break-inside:avoid}svg{width:36mm}}
+</style>
+<header><b>● FAMILIEN-HITSTER / 0.3</b><small id=count></small></header><h1>Kartenmanager</h1>
+<style>#importer{background:#e2ebdb;padding:20px;border-radius:16px;margin-bottom:20px}#preview{max-height:300px;overflow:auto}#preview label{display:block;padding:9px;border-bottom:1px solid #becdbb;cursor:pointer}#preview input{width:auto;margin:0 10px 0 0}#msg{overflow-wrap:anywhere}#actions{margin-top:12px}</style>
+<style>select{font:inherit;padding:11px;border:1px solid #bbb;border-radius:9px;max-width:100%}#picker{flex:1;font-weight:bold}#audit{display:block;margin:10px 0 20px}#copyBar{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}#copyBar[hidden]{display:none}#copyTarget{flex:1}#num{overflow-wrap:anywhere}</style>
+<b>SAMMLUNG</b><nav><select aria-label="Sammlung" id=picker onchange="changeSet(this.value)"></select><button onclick="nameSet(true)">+ Neue Sammlung</button><button onclick="nameSet(false)">Umbenennen</button></nav>
+<small id=audit role=status></small><div id=importer><label><b>SPOTIFY · PLAYLIST IMPORTIEREN</b><input id=playlist value="https://open.spotify.com/playlist/456a4uI8swYNHMhkQV2BZ3"></label>
+<button id=startImport onclick="loadPlaylist()">Mit Spotify zur Vorschau</button>
+<p id=msg role=status>Neue Songs werden ab der nächsten freien Nummer angehängt.</p><div id=preview></div>
+<div hidden id=actions><button onclick="toggleNew(true)">Alle neuen</button> <button onclick="toggleNew(false)">Keine</button> <button class=on id=acceptBtn onclick="acceptBatch()"></button></div></div><nav><button class=on onclick="exportPlayer()">Player exportieren · alle Sammlungen</button><button onclick="csv()">CSV · aktuelle Sammlung</button><button onclick="printCards()">QR-Bogen · aktuelle Sammlung</button></nav>
+<p id=notice></p><main><section><input id=filterBox placeholder="Titel, Band, Jahr oder Nummer suchen" oninput="listCards()"><div id=rows></div></section>
+<article id=editor><b id=num></b><div id=code></div><center><a id=link target=_blank>Player öffnen ↗</a> · <a id=svgLink>QR als SVG</a></center><br>
+<label>Titel<input id=titleBox></label><label>Interpret<input id=artistBox></label><label>Jahr<input type=number id=yearBox></label><label>Spotify-Tracklink (optional)<input id=urlBox placeholder="Leer lassen für Spotify-Suche"></label><small id=mode></small><div id=copyBar><select aria-label="Zielsammlung" id=copyTarget></select><button onclick="copyCard()">Dorthin kopieren</button></div></article></main>
+<footer>Die QR-Codes enthalten nur die Player-Adresse und die feste QR-ID. Änderungen werden erst nach dem Hochladen der exportierten index.html im Player wirksam. Sichere deine Daten zusätzlich als CSV.</footer><div hidden id=sheet></div>
+<script>
+/*
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+==============================================================
+This product also include the following software:
+==============================================================
+
+ QRCode for JavaScript
+
+ Copyright (c) 2009 Kazuhiko Arase
+
+ URL: http://www.d-project.com/
+
+ Licensed under the MIT license:
+   http://www.opensource.org/licenses/mit-license.php
+
+ The word "QR Code" is registered trademark of 
+ DENSO WAVE INCORPORATED
+   http://www.denso-wave.com/qrcode/faqpatent-e.html
+
+Located in ./vendor/QRCode
+- project has been modified to work in Node and some refactoring was done for code cleanup
+*/
+const modules={}, require=k=>modules[k]();modules['./QR8bitByte']=()=>{let module={};
+var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+return module.exports};
+modules['./QRBitBuffer']=()=>{let module={};
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+return module.exports};
+modules['./QRErrorCorrectLevel']=()=>{let module={};
+module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+return module.exports};
+modules['./QRMaskPattern']=()=>{let module={};
+module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+return module.exports};
+modules['./QRMath']=()=>{let module={};
+var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+return module.exports};
+modules['./QRMode']=()=>{let module={};
+module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+return module.exports};
+modules['./QRPolynomial']=()=>{let module={};
+var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+return module.exports};
+modules['./QRRSBlock']=()=>{let module={};
+var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+return module.exports};
+modules['./QRUtil']=()=>{let module={};
+var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+return module.exports};
+modules['./index']=()=>{let module={};
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+return module.exports};
+
+const songs = {
+  "001": { title: "Filmriss", artist: "Knochenfabrik", year: 1997, spotify: "https://open.spotify.com/track/21SybgwIbOhXTEQd19389e", linkType: "track" },
+  "002": { title: "Bro Hymn", artist: "Pennywise", year: 1991, spotify: "https://open.spotify.com/track/4zTSnHxnCmcGsnaOlm08be", linkType: "track" },
+  "003": { title: "Religion", artist: "Slime", year: 1983, spotify: "https://open.spotify.com/track/72doM6tBROaAc0MfUcMrpt", linkType: "track" },
+  "004": { title: "Äthiopien die Bombe", artist: "Pascow", year: 2010, spotify: "https://open.spotify.com/search/Pascow%20%C3%84thiopien%20die%20Bombe", linkType: "search" },
+  "005": { title: "Schrei nach Liebe", artist: "Die Ärzte", year: 1993, spotify: "https://open.spotify.com/track/4P4PHxZQ1FcwQKKnfEPsAZ", linkType: "track" }
+};
+
+;[['American Idiot','Green Day',2004],['Smells Like Teen Spirit','Nirvana',1991],['I Bet You Look Good on the Dancefloor','Arctic Monkeys',2005],['The Kids Aren’t Alright'.replace('’',"'"),'The Offspring',1998],['Song 2','Blur',1997]].forEach(([title,artist,year],i)=>songs[String(i+6).padStart(3,'0')]={title,artist,year,spotify:''})
+let db,raw,data,ids,id,saved=true
+const base='https://jussel123.github.io/familien-hitster/?id=',QR=require('./index')
+function check(d){
+ const used=new Set()
+ for(const c of d.sets){
+  for(const [k,s] of Object.entries(c.cards)){
+   if(!/^\d{3,}$/.test(k)||!/^([0-9]{3,}|[A-F0-9]{20}-[0-9]{3,})$/.test(s.uid)||used.has(s.uid))throw Error('QR-Konflikt bei '+c.name+' / '+k+'. Export gesperrt.')
+   used.add(s.uid)
+  }
+ }
+ return used
+}
+function persist(){
+ try{
+ const n=check(db).size
+ if((localStorage.karten03||'')!==raw)throw Error('Anderer Tab geändert. Bitte neu laden.')
+ const str=JSON.stringify(db);localStorage.karten03=str;raw=str;saved=true
+ audit.textContent='✓ '+n+' eindeutige QR-IDs in '+db.sets.length+' Sammlungen'
+ return true
+ }catch(e){saved=false;audit.textContent='Nicht gespeichert · '+e.message;return false}
+}
+try{
+ raw=localStorage.karten03||''
+ if(raw)db=JSON.parse(raw)
+ else{
+ let cards=JSON.parse(localStorage.karten02||'null')||songs
+ for(let [k,s] of Object.entries(cards)){s.uid=k;if(s.spotify.includes('/search/'))s.spotify=''}
+ db={active:0,sets:[{name:'Meine Karten',cards}]}
+ }
+ check(db)
+}catch(e){audit.textContent='Laden gestoppt · '+e.message;throw e}
+function changeSet(n){
+ db.active=Number(n);data=db.sets[n].cards;ids=Object.keys(data).sort((a,b)=>a-b)
+ picker.replaceChildren()
+ db.sets.forEach((c,j)=>{let o=document.createElement('option');o.value=j;o.textContent=c.name;picker.append(o)})
+ picker.value=n;filterBox.value='';clearBatch();msg.textContent='Importziel · '+db.sets[n].name
+ persist();select(ids[0])
+}
+function nameSet(create){
+ let name=prompt('Name der Sammlung',create?'':db.sets[db.active].name)?.trim()
+ if(!name)return
+ if(db.sets.some((c,j)=>(create||j!==db.active)&&c.name.toLowerCase()===name.toLowerCase()))return alert('Name bereits vergeben.')
+ if(create)db.sets.push({name,cards:{}})
+ else db.sets[db.active].name=name
+ changeSet(create?db.sets.length-1:db.active)
+}
+function appendCard(s,used){
+ let k=String(Number(ids.at(-1)||0)+1).padStart(3,'0'),uid
+ do{uid=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase()+'-'+k}while(used.has(uid))
+ used.add(uid);ids.push(k);data[k]={...s,uid};return k
+}
+function copyCard(){
+ if(!id)return
+ const target=Number(copyTarget.value),s=data[id]
+ if(!db.sets[target]||target===db.active)return
+ if(Object.values(db.sets[target].cards).some(x=>(s.spotify&&x.spotify===s.spotify)||(x.title===s.title&&x.artist===s.artist))&&!confirm('Song bereits vorhanden. Trotzdem kopieren?'))return
+ changeSet(target);const k=appendCard(s,check(db));persist();select(k)
+}
+function qr(i){let q=new QR(5,1);q.addData(base+data[i].uid);q.make();let d='';q.modules.forEach((r,y)=>r.forEach((v,x)=>{if(v)d+='M'+(x+4)+' '+(y+4)+'h1v1h-1z'}));return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" shape-rendering="crispEdges"><rect width="45" height="45" fill="white"/><path d="'+d+'"/></svg>'}
+const track=s=>/^https:\/\/open\.spotify\.com\/(?:intl-\w+\/)?track\/[a-zA-Z0-9]{22}(?:\?.*)?$/.test(s.spotify)
+function invalid(s){return !s.title.trim()||!s.artist.trim()||!Number.isInteger(s.year)||s.year<1800||s.year>new Date().getFullYear()||s.spotify&&!track(s)}
+
+function listCards(){
+ rows.replaceChildren();let bad=ids.filter(i=>invalid(data[i])),seen=new Set(),dup=[]
+ for(let i of ids){let s=data[i],key=[s.artist,s.title].map(v=>v.trim().toLowerCase()).join('|');if(seen.has(key))dup.push(i);seen.add(key)
+ if(![i,s.title,s.artist,s.year].join(' ').toLowerCase().includes(filterBox.value.toLowerCase()))continue
+ let b=document.createElement('button');b.className=i===id?'on':'';b.onclick=()=>select(i)
+ for(let v of [i,s.title,s.year]){let el=document.createElement('span');el.textContent=v;b.append(el)}
+ let e=document.createElement('em');e.textContent=s.artist;b.children[1].append(e);rows.append(b)}
+ count.textContent=ids.length+' KARTEN · '+ids.filter(i=>track(data[i])).length+' DIREKTLINKS'
+ notice.textContent=(saved?'':'Speichern im Browser nicht möglich. ')+(bad.length?'Eingaben prüfen bei '+bad.join(', '):'')+(dup.length?' Doppelter Song bei '+dup.join(', '):'')
+ if(!id){rows.textContent='Leere Sammlung · Importiere eine Playlist oder kopiere Karten aus einer anderen Sammlung.';return true}
+ mode.textContent=invalid(data[id])?'Eingaben prüfen':track(data[id])?'Direktlink':'Spotify-Suche beim Start'
+ return !bad.length
+}
+const fields=[titleBox,artistBox,yearBox,urlBox]
+function select(i){id=i;editor.hidden=!i;if(!i){listCards();return}
+copyTarget.replaceChildren();copyBar.hidden=db.sets.length<2
+db.sets.forEach((c,j)=>{if(j!==db.active){let o=document.createElement('option');o.value=j;o.textContent=c.name;copyTarget.append(o)}})
+let s=data[i];num.textContent='KARTE '+i+' · QR '+s.uid;code.innerHTML=qr(i);link.href=base+data[i].uid;svgLink.href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr(i));svgLink.download=s.uid+'.svg';fields.forEach((f,j)=>f.value=[s.title,s.artist,s.year,s.spotify][j]);listCards()}
+fields.forEach(f=>f.oninput=()=>{data[id]={...data[id],title:titleBox.value,artist:artistBox.value,year:+yearBox.value,spotify:urlBox.value.trim()};persist();listCards()})
+function download(name,value){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([value],{type:'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+function exportPlayer(){if(!persist())return;let out={}
+for(let c of db.sets)for(let [k,s] of Object.entries(c.cards)){if(invalid(s))return alert(c.name+" / "+k+" prüfen");out[s.uid]={...s,title:s.title.trim(),artist:s.artist.trim(),spotify:s.spotify||'https://open.spotify.com/search/'+encodeURIComponent(s.artist+' '+s.title),linkType:s.spotify?'track':'search'}}
+let html=new TextDecoder().decode(Uint8Array.from(atob('PCFkb2N0eXBlIGh0bWw+CjxodG1sIGxhbmc9ImRlIj4KPGhlYWQ+CiAgPG1ldGEgY2hhcnNldD0idXRmLTgiPgogIDxtZXRhIG5hbWU9InZpZXdwb3J0IiBjb250ZW50PSJ3aWR0aD1kZXZpY2Utd2lkdGgsIGluaXRpYWwtc2NhbGU9MSwgdmlld3BvcnQtZml0PWNvdmVyIj4KICA8bWV0YSBuYW1lPSJ0aGVtZS1jb2xvciIgY29udGVudD0iIzE3MTcxNyI+CiAgPHRpdGxlPkZhbWlsaWVuLU11c2lrcXVpeiDigJMgRnVua3Rpb25zdGVzdDwvdGl0bGU+CiAgPHN0eWxlPgogICAgOnJvb3QgeyBjb2xvci1zY2hlbWU6IGRhcms7IGZvbnQtZmFtaWx5OiBzeXN0ZW0tdWksIC1hcHBsZS1zeXN0ZW0sIFNlZ29lIFVJLCBzYW5zLXNlcmlmOyB9CiAgICAqIHsgYm94LXNpemluZzogYm9yZGVyLWJveDsgfQogICAgYm9keSB7IG1hcmdpbjogMDsgbWluLWhlaWdodDogMTAwdmg7IG1pbi1oZWlnaHQ6IDEwMHN2aDsgYmFja2dyb3VuZDogIzE3MTcxNzsgY29sb3I6ICNmNWYyZWI7IGRpc3BsYXk6IGdyaWQ7IHBsYWNlLWl0ZW1zOiBjZW50ZXI7IHBhZGRpbmc6IDIycHg7IH0KICAgIG1haW4geyB3aWR0aDogbWluKDEwMCUsIDQ0MHB4KTsgdGV4dC1hbGlnbjogY2VudGVyOyB9CiAgICAuZXllYnJvdyB7IGNvbG9yOiAjYjZiMGE1OyBsZXR0ZXItc3BhY2luZzogLjEyZW07IHRleHQtdHJhbnNmb3JtOiB1cHBlcmNhc2U7IGZvbnQtc2l6ZTogLjcycmVtOyB9CiAgICBoMSB7IGZvbnQtc2l6ZTogY2xhbXAoMS43cmVtLCA3dncsIDIuNXJlbSk7IG1hcmdpbjogLjVyZW0gMCAxLjVyZW07IH0KICAgIC5wYW5lbCB7IGJhY2tncm91bmQ6ICMyNDI0MjQ7IGJvcmRlcjogMXB4IHNvbGlkICMzYTNhM2E7IGJvcmRlci1yYWRpdXM6IDIycHg7IHBhZGRpbmc6IDI4cHggMjJweDsgfQogICAgI3N0YXR1cyB7IGNvbG9yOiAjYzljMmI1OyBtaW4taGVpZ2h0OiAyLjhlbTsgbGluZS1oZWlnaHQ6IDEuNDsgfQogICAgI2NvdW50IHsgZm9udC1zaXplOiBjbGFtcCg1cmVtLCAyNXZ3LCA4cmVtKTsgbGluZS1oZWlnaHQ6IDEuMDU7IGZvbnQtd2VpZ2h0OiA3NTA7IG1hcmdpbjogMThweCAwOyBmb250LXZhcmlhbnQtbnVtZXJpYzogdGFidWxhci1udW1zOyB9CiAgICBidXR0b24geyB3aWR0aDogMTAwJTsgYm9yZGVyOiAwOyBib3JkZXItcmFkaXVzOiAxNHB4OyBwYWRkaW5nOiAxNnB4IDE4cHg7IG1hcmdpbi10b3A6IDEycHg7IGJhY2tncm91bmQ6ICNmMWM3NWI7IGNvbG9yOiAjMTcxNzE3OyBmb250LXNpemU6IDFyZW07IGZvbnQtd2VpZ2h0OiA3MDA7IGN1cnNvcjogcG9pbnRlcjsgfQogICAgYnV0dG9uLnNlY29uZGFyeSB7IGJhY2tncm91bmQ6ICMzYTNhM2E7IGNvbG9yOiAjZjVmMmViOyB9CiAgICBidXR0b246ZGlzYWJsZWQgeyBvcGFjaXR5OiAuNDU7IGN1cnNvcjogZGVmYXVsdDsgfQogICAgLnNtYWxsIHsgY29sb3I6ICNhOWE0OWE7IGZvbnQtc2l6ZTogLjgzcmVtOyBsaW5lLWhlaWdodDogMS41OyBtYXJnaW4tdG9wOiAxOHB4OyB9CiAgICAjc29uZ0luZm8geyBtYXJnaW4tdG9wOiAxOHB4OyBjb2xvcjogI2Q3ZDFjNjsgbGluZS1oZWlnaHQ6IDEuNTsgfQogICAgLmhpZGRlbiB7IGRpc3BsYXk6IG5vbmU7IH0KICAgIGNvZGUgeyBjb2xvcjogI2YxYzc1YjsgfQogIDwvc3R5bGU+CjwvaGVhZD4KPGJvZHk+CjxtYWluPgogIDxkaXYgY2xhc3M9ImV5ZWJyb3ciPkZ1bmt0aW9uc3Rlc3QgwrcgdjAuOCDCtyA1IFNvbmdzPC9kaXY+CiAgPGgxPk11c2lrLVplaXRyZWlzZTwvaDE+CiAgPHNlY3Rpb24gY2xhc3M9InBhbmVsIj4KICAgIDxidXR0b24gaWQ9ImxvZ2luQnRuIiBjbGFzcz0ic2Vjb25kYXJ5Ij5NaXQgU3BvdGlmeSB2ZXJiaW5kZW48L2J1dHRvbj48YnV0dG9uIGlkPSJsb2dvdXRCdG4iIGNsYXNzPSJzZWNvbmRhcnkgaGlkZGVuIj5TcG90aWZ5IGFibWVsZGVuPC9idXR0b24+PGRpdiBpZD0icGxheWVyU3RhdHVzIiBjbGFzcz0ic21hbGwiPlBsYXllciBub2NoIG5pY2h0IHZlcmJ1bmRlbjwvZGl2PjxkaXYgaWQ9InN0YXR1cyI+S2FydGUgd2lyZCBnZWxhZGVuIOKApjwvZGl2PgogICAgPGRpdiBpZD0iY291bnQiPuKAlDwvZGl2PgogICAgPGJ1dHRvbiBpZD0ic3RhcnRCdG4iIGNsYXNzPSJoaWRkZW4iPjMtU2VrdW5kZW4tQ291bnRkb3duPC9idXR0b24+CiAgICA8YnV0dG9uIGlkPSJmbGlwQnRuIiBjbGFzcz0ic2Vjb25kYXJ5IGhpZGRlbiI+VW1kcmVoLU1vZHVzIHRlc3RlbjwvYnV0dG9uPgogICAgPGJ1dHRvbiBpZD0icGxheUJ0biIgY2xhc3M9ImhpZGRlbiI+U29uZyBpbiBTcG90aWZ5IMO2ZmZuZW48L2J1dHRvbj4KICAgIDxidXR0b24gaWQ9InBhdXNlQnRuIiBjbGFzcz0ic2Vjb25kYXJ5IiBkaXNhYmxlZD5QYXVzZTwvYnV0dG9uPgogICAgPGJ1dHRvbiBpZD0icmV0cnlCdG4iIGNsYXNzPSJzZWNvbmRhcnkgaGlkZGVuIj5QbGF5ZXIgZXJuZXV0IHZlcmJpbmRlbjwvYnV0dG9uPgogICAgPGJ1dHRvbiBpZD0icmV2ZWFsQnRuIiBjbGFzcz0ic2Vjb25kYXJ5IGhpZGRlbiI+QXVmbMO2c3VuZyBhbnplaWdlbjwvYnV0dG9uPgogICAgPGJ1dHRvbiBpZD0iYWdhaW5CdG4iIGNsYXNzPSJzZWNvbmRhcnkgaGlkZGVuIj5adXIgVGVzdGF1c3dhaGw8L2J1dHRvbj4KICAgIDxkaXYgaWQ9InNvbmdJbmZvIiBjbGFzcz0iaGlkZGVuIj48L2Rpdj4KICA8L3NlY3Rpb24+CiAgPHAgY2xhc3M9InNtYWxsIj5Gw7xyIGRlbiBUZXN0OiDDlmZmbmUgPGNvZGU+P2lkPTAwMTwvY29kZT4gYmlzIDxjb2RlPj9pZD0wMDU8L2NvZGU+LiBEZXIgU3BvdGlmeS1QbGF5ZXIgbMOkdWZ0IGluIGRpZXNlciBCcm93c2Vyc2VpdGUuIEJlaW0gU2Nhbm5lbiBlaW5lciBuZXVlbiBLYXJ0ZSB3aXJkIGVyIG5ldSB2ZXJidW5kZW4uIERlciBQYXNjb3ctVGl0ZWwgd2lyZCDDvGJlciBkaWUgU3BvdGlmeS1TdWNoZSBlcm1pdHRlbHQuPC9wPgo8L21haW4+CjxzY3JpcHQ+CmNvbnN0IHNvbmdzID0gewogICIwMDEiOiB7IHRpdGxlOiAiRmlsbXJpc3MiLCBhcnRpc3Q6ICJLbm9jaGVuZmFicmlrIiwgeWVhcjogMTk5Nywgc3BvdGlmeTogImh0dHBzOi8vb3Blbi5zcG90aWZ5LmNvbS90cmFjay8yMVN5Ymd3SWJPaFhURVFkMTkzODllIiwgbGlua1R5cGU6ICJ0cmFjayIgfSwKICAiMDAyIjogeyB0aXRsZTogIkJybyBIeW1uIiwgYXJ0aXN0OiAiUGVubnl3aXNlIiwgeWVhcjogMTk5MSwgc3BvdGlmeTogImh0dHBzOi8vb3Blbi5zcG90aWZ5LmNvbS90cmFjay80elRTbkh4bkNtY0dzbmFPbG0wOGJlIiwgbGlua1R5cGU6ICJ0cmFjayIgfSwKICAiMDAzIjogeyB0aXRsZTogIlJlbGlnaW9uIiwgYXJ0aXN0OiAiU2xpbWUiLCB5ZWFyOiAxOTgzLCBzcG90aWZ5OiAiaHR0cHM6Ly9vcGVuLnNwb3RpZnkuY29tL3RyYWNrLzcyZG9NNnRCUk9hQWMwTWZVY01ycHQiLCBsaW5rVHlwZTogInRyYWNrIiB9LAogICIwMDQiOiB7IHRpdGxlOiAiw4R0aGlvcGllbiBkaWUgQm9tYmUiLCBhcnRpc3Q6ICJQYXNjb3ciLCB5ZWFyOiAyMDEwLCBzcG90aWZ5OiAiaHR0cHM6Ly9vcGVuLnNwb3RpZnkuY29tL3NlYXJjaC9QYXNjb3clMjAlQzMlODR0aGlvcGllbiUyMGRpZSUyMEJvbWJlIiwgbGlua1R5cGU6ICJzZWFyY2giIH0sCiAgIjAwNSI6IHsgdGl0bGU6ICJTY2hyZWkgbmFjaCBMaWViZSIsIGFydGlzdDogIkRpZSDDhHJ6dGUiLCB5ZWFyOiAxOTkzLCBzcG90aWZ5OiAiaHR0cHM6Ly9vcGVuLnNwb3RpZnkuY29tL3RyYWNrLzRQNFBIeFpRMUZjd1FLS25mRVBzQVoiLCBsaW5rVHlwZTogInRyYWNrIiB9Cn07CmNvbnN0IHBhcmFtcyA9IG5ldyBVUkxTZWFyY2hQYXJhbXMobG9jYXRpb24uc2VhcmNoKTsKY29uc3QgaWQgPSBwYXJhbXMuZ2V0KCdpZCcpIHx8ICcwMDEnOwpjb25zdCBzb25nID0gc29uZ3NbaWRdOwpjb25zdCBzdGF0dXNFbCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdzdGF0dXMnKTsKY29uc3QgY291bnRFbCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdjb3VudCcpOwpjb25zdCBzdGFydEJ0biA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdzdGFydEJ0bicpOwpjb25zdCBmbGlwQnRuID0gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ2ZsaXBCdG4nKTsKY29uc3QgcGxheUJ0biA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdwbGF5QnRuJyk7CmNvbnN0IHJldmVhbEJ0biA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdyZXZlYWxCdG4nKTsKY29uc3QgYWdhaW5CdG4gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnYWdhaW5CdG4nKTsKY29uc3Qgc29uZ0luZm8gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnc29uZ0luZm8nKTsKY29uc3QgY2xpZW50SWQgPSAnOGYxNGJhOTIxZDdkNGJjNTg1NjUyMjNhYzBjNzExNzEnOwpjb25zdCByZWRpcmVjdFVyaSA9ICdodHRwczovL2p1c3NlbDEyMy5naXRodWIuaW8vZmFtaWxpZW4taGl0c3Rlci8nOwpjb25zdCBsb2dpbkJ0biA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdsb2dpbkJ0bicpOwpjb25zdCBsb2dvdXRCdG4gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnbG9nb3V0QnRuJyk7CmNvbnN0IGtleSA9ICdoaXRzdGVyLnNwb3RpZnkudjYnOwpsZXQgYXV0aCA9IG51bGw7CnRyeSB7IGF1dGggPSBKU09OLnBhcnNlKGxvY2FsU3RvcmFnZS5nZXRJdGVtKGtleSkpOyB9IGNhdGNoIHt9CmNvbnN0IGI2NCA9IGJ5dGVzID0+IGJ0b2EoU3RyaW5nLmZyb21DaGFyQ29kZSguLi5ieXRlcykpLnJlcGxhY2UoL1wrL2csJy0nKS5yZXBsYWNlKC9cLy9nLCdfJykucmVwbGFjZSgvPSskLywnJyk7CmFzeW5jIGZ1bmN0aW9uIGxvZ2luKCkgewogIGNvbnN0IHZlcmlmaWVyID0gYjY0KGNyeXB0by5nZXRSYW5kb21WYWx1ZXMobmV3IFVpbnQ4QXJyYXkoNjQpKSk7CiAgY29uc3Qgc3RhdGUgPSBiNjQoY3J5cHRvLmdldFJhbmRvbVZhbHVlcyhuZXcgVWludDhBcnJheSgyNCkpKTsKICBzZXNzaW9uU3RvcmFnZS5zZXRJdGVtKCdoaXRzdGVyLnBrY2UnLCBKU09OLnN0cmluZ2lmeSh7dmVyaWZpZXIsc3RhdGUsaWR9KSk7CiAgY29uc3QgY2hhbGxlbmdlID0gYjY0KG5ldyBVaW50OEFycmF5KGF3YWl0IGNyeXB0by5zdWJ0bGUuZGlnZXN0KCdTSEEtMjU2JyxuZXcgVGV4dEVuY29kZXIoKS5lbmNvZGUodmVyaWZpZXIpKSkpOwogIGxvY2F0aW9uLmhyZWYgPSAnaHR0cHM6Ly9hY2NvdW50cy5zcG90aWZ5LmNvbS9hdXRob3JpemU/JyArIG5ldyBVUkxTZWFyY2hQYXJhbXMoe2NsaWVudF9pZDpjbGllbnRJZCxyZXNwb25zZV90eXBlOidjb2RlJyxyZWRpcmVjdF91cmk6cmVkaXJlY3RVcmksc2NvcGU6J3N0cmVhbWluZyB1c2VyLXJlYWQtZW1haWwgdXNlci1yZWFkLXByaXZhdGUgdXNlci1yZWFkLXBsYXliYWNrLXN0YXRlIHVzZXItbW9kaWZ5LXBsYXliYWNrLXN0YXRlJyxjb2RlX2NoYWxsZW5nZV9tZXRob2Q6J1MyNTYnLGNvZGVfY2hhbGxlbmdlOmNoYWxsZW5nZSxzdGF0ZX0pOwp9CmFzeW5jIGZ1bmN0aW9uIHRva2VuUmVxdWVzdChmaWVsZHMpIHsKICBjb25zdCByID0gYXdhaXQgZmV0Y2goJ2h0dHBzOi8vYWNjb3VudHMuc3BvdGlmeS5jb20vYXBpL3Rva2VuJyx7bWV0aG9kOidQT1NUJyxoZWFkZXJzOnsnQ29udGVudC1UeXBlJzonYXBwbGljYXRpb24veC13d3ctZm9ybS11cmxlbmNvZGVkJ30sYm9keTpuZXcgVVJMU2VhcmNoUGFyYW1zKHtjbGllbnRfaWQ6Y2xpZW50SWQsLi4uZmllbGRzfSl9KTsKICBjb25zdCBkYXRhID0gYXdhaXQgci5qc29uKCk7CiAgaWYgKCFyLm9rKSB0aHJvdyBuZXcgRXJyb3IoZGF0YS5lcnJvcl9kZXNjcmlwdGlvbiB8fCBkYXRhLmVycm9yIHx8ICdBbm1lbGR1bmcgZmVobGdlc2NobGFnZW4nKTsKICBhdXRoID0gey4uLmRhdGEscmVmcmVzaF90b2tlbjpkYXRhLnJlZnJlc2hfdG9rZW4gfHwgYXV0aD8ucmVmcmVzaF90b2tlbixleHBpcmVzOkRhdGUubm93KCkrZGF0YS5leHBpcmVzX2luKjEwMDB9OwogIGxvY2FsU3RvcmFnZS5zZXRJdGVtKGtleSxKU09OLnN0cmluZ2lmeShhdXRoKSk7Cn0KYXN5bmMgZnVuY3Rpb24gYXBpKHBhdGgsIG9wdGlvbnM9e30pIHsKICBpZiAoIWF1dGgpIHRocm93IG5ldyBFcnJvcignQml0dGUgenVlcnN0IG1pdCBTcG90aWZ5IHZlcmJpbmRlbi4nKTsKICBpZiAoRGF0ZS5ub3coKSA+IGF1dGguZXhwaXJlcy02MDAwMCkgewogICAgaWYgKCFhdXRoLnJlZnJlc2hfdG9rZW4pIHRocm93IG5ldyBFcnJvcignQml0dGUgZXJuZXV0IGFubWVsZGVuLicpOwogICAgYXdhaXQgdG9rZW5SZXF1ZXN0KHtncmFudF90eXBlOidyZWZyZXNoX3Rva2VuJyxyZWZyZXNoX3Rva2VuOmF1dGgucmVmcmVzaF90b2tlbn0pOwogIH0KICBjb25zdCByID0gYXdhaXQgZmV0Y2goJ2h0dHBzOi8vYXBpLnNwb3RpZnkuY29tL3YxJytwYXRoLHsuLi5vcHRpb25zLGhlYWRlcnM6e0F1dGhvcml6YXRpb246J0JlYXJlciAnK2F1dGguYWNjZXNzX3Rva2VuLCdDb250ZW50LVR5cGUnOidhcHBsaWNhdGlvbi9qc29uJ319KTsKICBpZiAoIXIub2spIHsgY29uc3QgZGF0YSA9IGF3YWl0IHIuanNvbigpLmNhdGNoKCgpPT4oe30pKTsgdGhyb3cgbmV3IEVycm9yKCdTcG90aWZ5ICcrci5zdGF0dXMrJzogJysoZGF0YS5lcnJvcj8ubWVzc2FnZSB8fCAnQW5mcmFnZSBmZWhsZ2VzY2hsYWdlbicpKTsgfQogIHJldHVybiByLnN0YXR1cz09PTIwNCA/IG51bGwgOiByLmpzb24oKTsKfQpsZXQgcGxheWVyLCBkZXZpY2VJZCwgYWN0aXZhdGlvbiwgcmVjb25uZWN0VGltZXIsIGF0dGVtcHRzPTAsIHN0YXJ0ZWRUcmFjaz1mYWxzZSwgcGF1c2VkPWZhbHNlOwpjb25zdCBwYXVzZUJ0bj1kb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncGF1c2VCdG4nKSwgcmV0cnlCdG49ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3JldHJ5QnRuJyk7CmZ1bmN0aW9uIGNvbnRyb2xzKCl7c3RhcnRCdG4uZGlzYWJsZWQ9ZmxpcEJ0bi5kaXNhYmxlZD0hZGV2aWNlSWQ7IHBhdXNlQnRuLmRpc2FibGVkPSFkZXZpY2VJZCB8fCAhc3RhcnRlZFRyYWNrO30KZnVuY3Rpb24gcmV0cnlDb25uZWN0aW9uKCl7Y2xlYXJUaW1lb3V0KHJlY29ubmVjdFRpbWVyKTsgaWYoIWF1dGggfHwgZGV2aWNlSWQpcmV0dXJuOyBzaG93KHJldHJ5QnRuKTsgaWYoYXR0ZW1wdHMrKzwyKSByZWNvbm5lY3RUaW1lcj1zZXRUaW1lb3V0KHJlY29ubmVjdCwyNTAwKTt9CmZ1bmN0aW9uIHJlY29ubmVjdCgpe2NsZWFyVGltZW91dChyZWNvbm5lY3RUaW1lcik7IGlmKGRldmljZUlkKXJldHVybjsgaWYocGxheWVyKXtwbGF5ZXIuZGlzY29ubmVjdCgpO3BsYXllcj1udWxsO30gaWYod2luZG93LlNwb3RpZnkpY29ubmVjdFBsYXllcigpO2Vsc2UgbG9hZFNkaygpO30KcmV0cnlCdG4ub25jbGljaz0oKT0+e2F0dGVtcHRzPTA7cmVjb25uZWN0KCk7fTsKZnVuY3Rpb24gc2V0UGF1c2VkKHZhbHVlKXtwYXVzZWQ9dmFsdWU7cGF1c2VCdG4udGV4dENvbnRlbnQ9cGF1c2VkPydGb3J0c2V0emVuJzonUGF1c2UnO30KcGF1c2VCdG4ub25jbGljaz1hc3luYygpPT57aWYoIXBsYXllcnx8IWRldmljZUlkKXJldHVybjtwYXVzZUJ0bi5kaXNhYmxlZD10cnVlO3RyeXtjb25zdCB0YXJnZXQ9IXBhdXNlZDtpZighdGFyZ2V0KXthd2FpdCBwbGF5ZXIuYWN0aXZhdGVFbGVtZW50KCk7YXdhaXQgcGxheWVyLnJlc3VtZSgpO31lbHNlIGF3YWl0IHBsYXllci5wYXVzZSgpO3NldFBhdXNlZCh0YXJnZXQpO31jYXRjaChlKXtzdGF0dXNFbC50ZXh0Q29udGVudD0nV2llZGVyZ2FiZXN0ZXVlcnVuZzogJytlLm1lc3NhZ2U7fWZpbmFsbHl7Y29udHJvbHMoKTt9fTsKY29uc3QgcGxheWVyU3RhdHVzID0gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3BsYXllclN0YXR1cycpOwphc3luYyBmdW5jdGlvbiBhY2Nlc3NUb2tlbigpIHsKICBpZiAoIWF1dGgpIHRocm93IG5ldyBFcnJvcignQml0dGUgbWl0IFNwb3RpZnkgdmVyYmluZGVuLicpOwogIGlmIChEYXRlLm5vdygpID4gYXV0aC5leHBpcmVzLTYwMDAwKSBhd2FpdCB0b2tlblJlcXVlc3Qoe2dyYW50X3R5cGU6J3JlZnJlc2hfdG9rZW4nLHJlZnJlc2hfdG9rZW46YXV0aC5yZWZyZXNoX3Rva2VufSk7CiAgcmV0dXJuIGF1dGguYWNjZXNzX3Rva2VuOwp9CmZ1bmN0aW9uIGNvbm5lY3RQbGF5ZXIoKSB7CiAgaWYgKCFhdXRoIHx8IHBsYXllciB8fCAhd2luZG93LlNwb3RpZnkpIHJldHVybjsKICBwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J1BsYXllciB2ZXJiaW5kZXQgc2ljaCDigKYnOwogIHBsYXllciA9IG5ldyBTcG90aWZ5LlBsYXllcih7bmFtZTonRmFtaWxpZW4gSGl0c3RlciBCcm93c2VyJyxnZXRPQXV0aFRva2VuOiBjYj0+YWNjZXNzVG9rZW4oKS50aGVuKGNiKS5jYXRjaChlPT5wbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9ZS5tZXNzYWdlKSx2b2x1bWU6MC43fSk7CiAgcGxheWVyLmFkZExpc3RlbmVyKCdyZWFkeScsKHtkZXZpY2VfaWR9KT0+e2RldmljZUlkPWRldmljZV9pZDtwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J0Jyb3dzZXItUGxheWVyIGJlcmVpdCc7Y2xlYXJUaW1lb3V0KHJlY29ubmVjdFRpbWVyKTthdHRlbXB0cz0wO2hpZGUocmV0cnlCdG4pO2NvbnRyb2xzKCk7fSk7CiAgcGxheWVyLmFkZExpc3RlbmVyKCdub3RfcmVhZHknLCgpPT57ZGV2aWNlSWQ9bnVsbDtwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J0Jyb3dzZXItUGxheWVyIG5pY2h0IHZlcmbDvGdiYXInO2NvbnRyb2xzKCk7cmV0cnlDb25uZWN0aW9uKCk7fSk7CiAgZm9yKGNvbnN0IGV2ZW50IG9mIFsnaW5pdGlhbGl6YXRpb25fZXJyb3InLCdhdXRoZW50aWNhdGlvbl9lcnJvcicsJ2FjY291bnRfZXJyb3InLCdwbGF5YmFja19lcnJvciddKSBwbGF5ZXIuYWRkTGlzdGVuZXIoZXZlbnQsKHttZXNzYWdlfSk9PntwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9ZXZlbnQrJzogJyttZXNzYWdlO30pOwogIHBsYXllci5hZGRMaXN0ZW5lcigncGxheWVyX3N0YXRlX2NoYW5nZWQnLHN0YXRlPT57aWYoc3RhdGUpe2lmKCFzdGF0ZS5wYXVzZWQpc3RhcnRlZFRyYWNrPXRydWU7c2V0UGF1c2VkKHN0YXRlLnBhdXNlZCk7Y29udHJvbHMoKTt9fSk7CiAgcGxheWVyLmFkZExpc3RlbmVyKCdhdXRvcGxheV9mYWlsZWQnLCgpPT57c3RhdHVzRWwudGV4dENvbnRlbnQ9J2lQaG9uZSBibG9ja2llcnQgQXVkaW8uIEJpdHRlIFdpZWRlcmdhYmUgZXJuZXV0IHZlcnN1Y2hlbi4nO3Nob3cocGxheUJ0bik7fSk7CiAgcGxheWVyLmNvbm5lY3QoKS50aGVuKG9rPT57aWYoIW9rKXtwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J1BsYXllci1WZXJiaW5kdW5nIGZlaGxnZXNjaGxhZ2VuJztyZXRyeUNvbm5lY3Rpb24oKTt9fSkuY2F0Y2goZT0+e3BsYXllclN0YXR1cy50ZXh0Q29udGVudD1lLm1lc3NhZ2U7cmV0cnlDb25uZWN0aW9uKCk7fSk7CiAgY2xlYXJUaW1lb3V0KHJlY29ubmVjdFRpbWVyKTtyZWNvbm5lY3RUaW1lcj1zZXRUaW1lb3V0KCgpPT57aWYoIWRldmljZUlkKXJldHJ5Q29ubmVjdGlvbigpO30sMTIwMDApOwp9CmZ1bmN0aW9uIGFjdGl2YXRlUGxheWVyKCl7CiAgaWYoIXBsYXllciB8fCAhZGV2aWNlSWQpe3N0YXR1c0VsLnRleHRDb250ZW50PSdCaXR0ZSB3YXJ0ZW4sIGJpcyBCcm93c2VyLVBsYXllciBiZXJlaXQgYW5nZXplaWd0IHdpcmQuJztyZXR1cm4gZmFsc2U7fQogIGFjdGl2YXRpb249UHJvbWlzZS5yZXNvbHZlKHBsYXllci5hY3RpdmF0ZUVsZW1lbnQoKSkudGhlbigoKT0+dHJ1ZSkuY2F0Y2goZT0+e3N0YXR1c0VsLnRleHRDb250ZW50PSdBdWRpby1Ba3RpdmllcnVuZzogJytlLm1lc3NhZ2U7cmV0dXJuIGZhbHNlO30pOwogIHJldHVybiB0cnVlOwp9CmFzeW5jIGZ1bmN0aW9uIHBsYXlWaWFBcGkoKSB7CiAgc3RhdHVzRWwudGV4dENvbnRlbnQgPSAnU3BvdGlmeS1XaWVkZXJnYWJlIHdpcmQgZ2VzdGFydGV0IOKApic7CiAgdHJ5IHsKICAgIGlmICghZGV2aWNlSWQpIHRocm93IG5ldyBFcnJvcignQnJvd3Nlci1QbGF5ZXIgbm9jaCBuaWNodCBiZXJlaXQuJyk7CiAgICBpZiAoIWFjdGl2YXRpb24gfHwgIWF3YWl0IGFjdGl2YXRpb24pIHRocm93IG5ldyBFcnJvcignQml0dGUgV2llZGVyZ2FiZSBlcm5ldXQgdmVyc3VjaGVuLCB1bSBBdWRpbyB6dSBha3RpdmllcmVuLicpOwogICAgbGV0IHRyYWNrID0gc29uZy5zcG90aWZ5Lm1hdGNoKC90cmFja1wvKFtBLVphLXowLTldKykvKT8uWzFdOwogICAgaWYgKCF0cmFjaykgewogICAgICBjb25zdCByZXN1bHQgPSBhd2FpdCBhcGkoJy9zZWFyY2g/JytuZXcgVVJMU2VhcmNoUGFyYW1zKHtxOmB0cmFjazoke3NvbmcudGl0bGV9IGFydGlzdDoke3NvbmcuYXJ0aXN0fWAsdHlwZTondHJhY2snLGxpbWl0Oic1J30pKTsKICAgICAgY29uc3QgbWF0Y2ggPSByZXN1bHQudHJhY2tzLml0ZW1zLmZpbmQodD0+dC5uYW1lLnRvTG93ZXJDYXNlKCk9PT1zb25nLnRpdGxlLnRvTG93ZXJDYXNlKCkgJiYgdC5hcnRpc3RzLnNvbWUoYT0+YS5uYW1lLnRvTG93ZXJDYXNlKCk9PT1zb25nLmFydGlzdC50b0xvd2VyQ2FzZSgpKSk7CiAgICAgIGlmICghbWF0Y2gpIHRocm93IG5ldyBFcnJvcignS2VpbiBlaW5kZXV0aWdlciBUcmFjayBnZWZ1bmRlbi4nKTsKICAgICAgdHJhY2s9bWF0Y2guaWQ7CiAgICB9CiAgICBhd2FpdCBhcGkoJy9tZS9wbGF5ZXIvcGxheT8nK25ldyBVUkxTZWFyY2hQYXJhbXMoe2RldmljZV9pZDpkZXZpY2VJZH0pLHttZXRob2Q6J1BVVCcsYm9keTpKU09OLnN0cmluZ2lmeSh7dXJpczpbJ3Nwb3RpZnk6dHJhY2s6Jyt0cmFja10scG9zaXRpb25fbXM6MH0pfSk7CiAgICBzdGFydGVkVHJhY2s9dHJ1ZTtzZXRQYXVzZWQoZmFsc2UpO3Nob3cocGF1c2VCdG4pO2NvbnRyb2xzKCk7c3RhdHVzRWwudGV4dENvbnRlbnQ9J1dpZWRlcmdhYmViZWZlaGwgZ2VzZW5kZXQuIEjDtnJzdCBkdSBNdXNpaz8nOwogICAgaGlkZShwbGF5QnRuKTsKICB9IGNhdGNoKGUpIHsgc3RhdHVzRWwudGV4dENvbnRlbnQ9ZS5tZXNzYWdlOyBzaG93KHBsYXlCdG4pOyB9Cn0KbG9naW5CdG4ub25jbGljaz0oKT0+bG9naW4oKS5jYXRjaChlPT5zdGF0dXNFbC50ZXh0Q29udGVudD1lLm1lc3NhZ2UpOwpsb2dvdXRCdG4ub25jbGljaz0oKT0+e2xvY2FsU3RvcmFnZS5yZW1vdmVJdGVtKGtleSk7cGxheWVyPy5kaXNjb25uZWN0KCk7bG9jYXRpb24ucmVsb2FkKCk7fTsKYXN5bmMgZnVuY3Rpb24gaW5pdEF1dGgoKSB7CiAgaWYocGFyYW1zLmhhcygnY29kZScpIHx8IHBhcmFtcy5oYXMoJ2Vycm9yJykpIHsKICAgIGNvbnN0IHBlbmRpbmc9SlNPTi5wYXJzZShzZXNzaW9uU3RvcmFnZS5nZXRJdGVtKCdoaXRzdGVyLnBrY2UnKSB8fCAnbnVsbCcpOwogICAgc2Vzc2lvblN0b3JhZ2UucmVtb3ZlSXRlbSgnaGl0c3Rlci5wa2NlJyk7CiAgICB0cnkgewogICAgICBpZihwYXJhbXMuaGFzKCdlcnJvcicpKSB0aHJvdyBuZXcgRXJyb3IoJ1Nwb3RpZnktQW5tZWxkdW5nIGFiZ2Vicm9jaGVuOiAnK3BhcmFtcy5nZXQoJ2Vycm9yJykpOwogICAgICBpZighcGVuZGluZyB8fCBwZW5kaW5nLnN0YXRlIT09cGFyYW1zLmdldCgnc3RhdGUnKSkgdGhyb3cgbmV3IEVycm9yKCdBbm1lbGRlc2l0enVuZyB1bmfDvGx0aWcuIEJpdHRlIGVybmV1dCBhbm1lbGRlbi4nKTsKICAgICAgYXdhaXQgdG9rZW5SZXF1ZXN0KHtncmFudF90eXBlOidhdXRob3JpemF0aW9uX2NvZGUnLGNvZGU6cGFyYW1zLmdldCgnY29kZScpLHJlZGlyZWN0X3VyaTpyZWRpcmVjdFVyaSxjb2RlX3ZlcmlmaWVyOnBlbmRpbmcudmVyaWZpZXJ9KTsKICAgICAgbG9jYXRpb24ucmVwbGFjZShyZWRpcmVjdFVyaSsnP2lkPScrZW5jb2RlVVJJQ29tcG9uZW50KHBlbmRpbmcuaWQpKTsgcmV0dXJuOwogICAgfSBjYXRjaChlKSB7IGhpc3RvcnkucmVwbGFjZVN0YXRlKG51bGwsJycsbG9jYXRpb24ucGF0aG5hbWUrJz9pZD0nK2VuY29kZVVSSUNvbXBvbmVudChwZW5kaW5nPy5pZCB8fCBpZCkpOyBzdGF0dXNFbC50ZXh0Q29udGVudD1lLm1lc3NhZ2U7IH0KICB9CiAgaWYoYXV0aCkge2hpZGUobG9naW5CdG4pO3Nob3cobG9nb3V0QnRuKTt9IGVsc2Uge3Nob3cobG9naW5CdG4pO2hpZGUobG9nb3V0QnRuKTt9Cn0KbGV0IHRpbWVyID0gbnVsbDsKbGV0IHNlbnNvckFjdGl2ZSA9IGZhbHNlOwpsZXQgaGFzU3RhcnRlZCA9IGZhbHNlOwpsZXQgcmV0dXJuaW5nRnJvbVNwb3RpZnkgPSBmYWxzZTsKZnVuY3Rpb24gc2hvdyhlbCkgeyBlbC5jbGFzc0xpc3QucmVtb3ZlKCdoaWRkZW4nKTsgfQpmdW5jdGlvbiBoaWRlKGVsKSB7IGVsLmNsYXNzTGlzdC5hZGQoJ2hpZGRlbicpOyB9CmZ1bmN0aW9uIHJldmVhbCgpIHsKICBzb25nSW5mby50ZXh0Q29udGVudCA9IGAke3NvbmcuYXJ0aXN0fSDigJMgJHtzb25nLnRpdGxlfSAoJHtzb25nLnllYXJ9KWA7CiAgc2hvdyhzb25nSW5mbyk7IHNob3coYWdhaW5CdG4pOyBoaWRlKHJldmVhbEJ0bik7CiAgc3RhdHVzRWwudGV4dENvbnRlbnQgPSAnQXVmbMO2c3VuZyc7IGNvdW50RWwudGV4dENvbnRlbnQgPSBzb25nLnllYXI7Cn0KZnVuY3Rpb24gcmVzZXQoKSB7CiAgY2xlYXJJbnRlcnZhbCh0aW1lcik7IGhhc1N0YXJ0ZWQgPSBmYWxzZTsgc2Vuc29yQWN0aXZlID0gZmFsc2U7IHJldHVybmluZ0Zyb21TcG90aWZ5ID0gZmFsc2U7CiAgc3RhdHVzRWwudGV4dENvbnRlbnQgPSBgVGVzdGthcnRlICR7aWR9IGVya2FubnRgOwogIGNvdW50RWwudGV4dENvbnRlbnQgPSAn4pmqJzsKICBzaG93KHN0YXJ0QnRuKTsgc2hvdyhmbGlwQnRuKTsgc2hvdyhwYXVzZUJ0bik7IGhpZGUocGxheUJ0bik7IGhpZGUocmV2ZWFsQnRuKTsgaGlkZShhZ2FpbkJ0bik7IGhpZGUoc29uZ0luZm8pOwogIHBsYXlCdG4udGV4dENvbnRlbnQgPSAnV2llZGVyZ2FiZSBlcm5ldXQgdmVyc3VjaGVuJzsKfQpmdW5jdGlvbiBjb3VudGRvd24oKSB7CiAgaWYgKGhhc1N0YXJ0ZWQpIHJldHVybjsKICBpZiAoIWF1dGgpIHsgc3RhdHVzRWwudGV4dENvbnRlbnQgPSAnQml0dGUgenVlcnN0IG1pdCBTcG90aWZ5IHZlcmJpbmRlbi4nOyByZXR1cm47IH0KICBoYXNTdGFydGVkID0gdHJ1ZTsgaGlkZShzdGFydEJ0bik7IGhpZGUoZmxpcEJ0bik7CiAgbGV0IG4gPSAzOyBjb3VudEVsLnRleHRDb250ZW50ID0gbjsgc3RhdHVzRWwudGV4dENvbnRlbnQgPSAnQ291bnRkb3duIGzDpHVmdCDigJMgZ2xlaWNoIHN0YXJ0ZXQgZGllIE11c2lrJzsKICB0aW1lciA9IHNldEludGVydmFsKCgpID0+IHsKICAgIG4tLTsKICAgIGlmIChuID4gMCkgY291bnRFbC50ZXh0Q29udGVudCA9IG47CiAgICBlbHNlIHsKICAgICAgY2xlYXJJbnRlcnZhbCh0aW1lcik7IGNvdW50RWwudGV4dENvbnRlbnQgPSAn4pa2JzsKICAgICAgc2hvdyhwbGF5QnRuKTsgc2hvdyhyZXZlYWxCdG4pOwogICAgICBwbGF5VmlhQXBpKCk7CiAgICB9CiAgfSwgMTAwMCk7Cn0Kc3RhcnRCdG4uYWRkRXZlbnRMaXN0ZW5lcignY2xpY2snLCAoKT0+e2lmKGFjdGl2YXRlUGxheWVyKCkpIGNvdW50ZG93bigpO30pOwpmdW5jdGlvbiBvcGVuU3BvdGlmeSgpIHsKICBzdGF0dXNFbC50ZXh0Q29udGVudCA9ICdTcG90aWZ5IHdpcmQgZ2XDtmZmbmV0LiBGYWxscyBuaWNodHMgcGFzc2llcnQsIG51dHplIGRlbiBFcnNhdHprbm9wZi4nOwogIHRyeSB7IHdpbmRvdy5vcGVuKHNvbmcuc3BvdGlmeSwgJ19ibGFuaycsICdub29wZW5lcixub3JlZmVycmVyJyk7IH0KICBjYXRjaCAoZSkgeyBzdGF0dXNFbC50ZXh0Q29udGVudCA9ICdBdXRvbWF0aXNjaGVyIEF1ZnJ1ZiBuaWNodCBtw7ZnbGljaC4gTnV0emUgZGVuIEVyc2F0emtub3BmLic7IH0KfQpwbGF5QnRuLmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJywgKCk9PntpZihhY3RpdmF0ZVBsYXllcigpKSBwbGF5VmlhQXBpKCk7fSk7CnJldmVhbEJ0bi5hZGRFdmVudExpc3RlbmVyKCdjbGljaycsIHJldmVhbCk7CmFnYWluQnRuLmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJywgKCkgPT4geyBsb2NhdGlvbi5ocmVmID0gbG9jYXRpb24ucGF0aG5hbWU7IH0pOwphc3luYyBmdW5jdGlvbiBlbmFibGVGbGlwTW9kZSgpIHsKICBpZighYWN0aXZhdGVQbGF5ZXIoKSkgcmV0dXJuOwogIHRyeSB7CiAgICBpZiAodHlwZW9mIERldmljZU9yaWVudGF0aW9uRXZlbnQgPT09ICd1bmRlZmluZWQnKSB0aHJvdyBuZXcgRXJyb3IoJ1NlbnNvciBuaWNodCB2ZXJmw7xnYmFyJyk7CiAgICBpZiAodHlwZW9mIERldmljZU9yaWVudGF0aW9uRXZlbnQucmVxdWVzdFBlcm1pc3Npb24gPT09ICdmdW5jdGlvbicpIHsKICAgICAgY29uc3QgcGVybWlzc2lvbiA9IGF3YWl0IERldmljZU9yaWVudGF0aW9uRXZlbnQucmVxdWVzdFBlcm1pc3Npb24oKTsKICAgICAgaWYgKHBlcm1pc3Npb24gIT09ICdncmFudGVkJykgdGhyb3cgbmV3IEVycm9yKCdTZW5zb3J6dWdyaWZmIG5pY2h0IGVybGF1YnQnKTsKICAgIH0KICAgIHNlbnNvckFjdGl2ZSA9IHRydWU7CiAgICBzdGF0dXNFbC50ZXh0Q29udGVudCA9ICdMZWdlIGRhcyBIYW5keSBmbGFjaCBtaXQgZGVtIERpc3BsYXkgbmFjaCB1bnRlbic7CiAgICBoaWRlKHN0YXJ0QnRuKTsgZmxpcEJ0bi50ZXh0Q29udGVudCA9ICdXYXJ0ZSBhdWYgVW1kcmVoZW4g4oCmJzsgZmxpcEJ0bi5kaXNhYmxlZCA9IHRydWU7CiAgICB3aW5kb3cuYWRkRXZlbnRMaXN0ZW5lcignZGV2aWNlb3JpZW50YXRpb24nLCBvbk9yaWVudGF0aW9uKTsKICB9IGNhdGNoIChlKSB7CiAgICBzdGF0dXNFbC50ZXh0Q29udGVudCA9ICdTZW5zb3IgbmljaHQgdmVyZsO8Z2JhciBvZGVyIG5pY2h0IGVybGF1YnQuIE51dHplIGRlbiBDb3VudGRvd24uJzsKICAgIHNob3coc3RhcnRCdG4pOyBmbGlwQnRuLnRleHRDb250ZW50ID0gJ1NlbnNvciBuaWNodCB2ZXJmw7xnYmFyJzsgZmxpcEJ0bi5kaXNhYmxlZCA9IHRydWU7CiAgfQp9CmZ1bmN0aW9uIG9uT3JpZW50YXRpb24oZXZlbnQpIHsKICBpZiAoIXNlbnNvckFjdGl2ZSB8fCBoYXNTdGFydGVkKSByZXR1cm47CiAgaWYgKHR5cGVvZiBldmVudC5iZXRhID09PSAnbnVtYmVyJyAmJiBNYXRoLmFicyhldmVudC5iZXRhKSA+IDE1NSAmJiB0eXBlb2YgZXZlbnQuZ2FtbWEgPT09ICdudW1iZXInICYmIE1hdGguYWJzKGV2ZW50LmdhbW1hKSA8IDI1KSB7CiAgICBzZW5zb3JBY3RpdmUgPSBmYWxzZTsKICAgIHdpbmRvdy5yZW1vdmVFdmVudExpc3RlbmVyKCdkZXZpY2VvcmllbnRhdGlvbicsIG9uT3JpZW50YXRpb24pOwogICAgY291bnRkb3duKCk7CiAgfQp9CmZsaXBCdG4uYWRkRXZlbnRMaXN0ZW5lcignY2xpY2snLCBlbmFibGVGbGlwTW9kZSk7CmlmIChzb25nKSByZXNldCgpOwplbHNlIHsKICBzdGF0dXNFbC50ZXh0Q29udGVudCA9IGBLYXJ0ZSAke2lkfSBuaWNodCBnZWZ1bmRlbmA7CiAgY291bnRFbC50ZXh0Q29udGVudCA9ICc/JzsgaGlkZShzdGFydEJ0bik7IGhpZGUoZmxpcEJ0bik7Cn0Kd2luZG93Lm9uU3BvdGlmeVdlYlBsYXliYWNrU0RLUmVhZHkgPSBjb25uZWN0UGxheWVyOwpmdW5jdGlvbiBsb2FkU2RrKCl7CiBpZih3aW5kb3cuU3BvdGlmeSl7Y29ubmVjdFBsYXllcigpO3JldHVybjt9CiBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnc3BvdGlmeS1zZGsnKT8ucmVtb3ZlKCk7CiBwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J1Nwb3RpZnktUGxheWVyIHdpcmQgZ2VsYWRlbiDigKYnOwogY29uc3Qgc2RrPWRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ3NjcmlwdCcpO3Nkay5pZD0nc3BvdGlmeS1zZGsnO3Nkay5hc3luYz10cnVlO3Nkay5zcmM9J2h0dHBzOi8vc2RrLnNjZG4uY28vc3BvdGlmeS1wbGF5ZXIuanMnOwogc2RrLm9uZXJyb3I9KCk9PntwbGF5ZXJTdGF0dXMudGV4dENvbnRlbnQ9J1Nwb3RpZnkgU0RLIGtvbm50ZSBuaWNodCBnZWxhZGVuIHdlcmRlbic7cmV0cnlDb25uZWN0aW9uKCk7fTsKIGRvY3VtZW50LmhlYWQuYXBwZW5kQ2hpbGQoc2RrKTsKIGNsZWFyVGltZW91dChyZWNvbm5lY3RUaW1lcik7cmVjb25uZWN0VGltZXI9c2V0VGltZW91dCgoKT0+e2lmKCFkZXZpY2VJZClyZXRyeUNvbm5lY3Rpb24oKTt9LDE1MDAwKTsKfQpjb250cm9scygpOwppbml0QXV0aCgpLnRoZW4oKCk9PntpZihhdXRoKWxvYWRTZGsoKTt9KS5jYXRjaChlPT5zdGF0dXNFbC50ZXh0Q29udGVudD1lLm1lc3NhZ2UpOwo8L3NjcmlwdD4KPC9ib2R5Pgo8L2h0bWw+Cg=='),c=>c.charCodeAt(0)))
+download('index.html',html.slice(0,html.indexOf('const songs')).replace('5 Songs',Object.keys(out).length+' Songs').replace('?id=005','?id='+Object.keys(out).at(-1))+'const songs = '+JSON.stringify(out).replaceAll('<','\\u003c')+';\n'+html.slice(html.indexOf('const params')))}
+function csv(){if(persist()&&ids.length&&listCards())download(db.sets[db.active].name+'.csv','\ufeffNummer;Titel;Interpret;Jahr;Spotify;QR-Link;Album;Dauer\r\n'+ids.map(i=>{let s=data[i];return [i,s.title,s.artist,s.year,s.spotify,base+data[i].uid,s.album||"",s.duration||""].map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(';')}).join('\r\n'))}
+function printCards(){if(!persist()||!ids.length)return;sheet.innerHTML=ids.map(i=>'<div>'+qr(i)+i+' · '+data[i].uid+'</div>').join('');print()}
+const redirect_uri='https://jussel123.github.io/familien-hitster/manager.html',client_id='8f14ba921d7d4bc58565223ac0c71171'
+const encodeBytes=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+let token='',batch=[]
+function clearBatch(){batch=[];preview.replaceChildren();actions.hidden=true}
+playlist.oninput=()=>{clearBatch();msg.textContent=''}
+async function loadPlaylist(){
+ clearBatch()
+ const pid=playlist.value.trim().match(/^https:\/\/open\.spotify\.com\/(?:intl-\w+\/)?playlist\/([a-zA-Z0-9]{22})(?:[/?#]|$)/)?.[1]
+ if(!pid){msg.textContent='Bitte einen Spotify-Playlist-Link einsetzen.';return}
+ if(location.origin+location.pathname!==redirect_uri){msg.textContent='Spotify benötigt die Online-Version. Lade manager.html neben index.html hoch und hinterlege diese Redirect URI in deiner Spotify-App: '+redirect_uri;return}
+ startImport.disabled=playlist.disabled=true
+ try{
+ if(!token){
+ const verifier=encodeBytes(crypto.getRandomValues(new Uint8Array(64))),state=crypto.randomUUID()
+ const code_challenge=encodeBytes(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)))
+ sessionStorage.setItem('managerPending',JSON.stringify({verifier,state,pid}))
+ location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({response_type:'code',client_id,redirect_uri,scope:'playlist-read-private playlist-read-collaborative',state,code_challenge,code_challenge_method:'S256'})
+ return}
+ let offset=0,all=[]
+ while(true){
+ msg.textContent='Lade Playlist … '+offset+' Einträge gelesen'
+ let r=await fetch('https://api.spotify.com/v1/playlists/'+pid+'/items?limit=50&offset='+offset,{headers:{Authorization:'Bearer '+token}})
+ if(r.status===401)token=''
+ if(!r.ok)throw Error(({401:'Bitte erneut anmelden.',403:'Keine Leserechte. Prüfe Spotify-Konto und App-Zugriff.',404:'Playlist nicht verfügbar. Prüfe Link und Zugriffsrechte.',429:'Spotify-Limit erreicht. Bitte später erneut versuchen.'})[r.status]||'Spotify-Fehler '+r.status)
+ let page=await r.json();all.push(...page.items);offset+=page.items.length
+ if(!page.next)break
+ if(!page.items.length)throw Error('Unvollständige Spotify-Antwort.')
+ }
+ showBatch(all)
+ }catch(e){clearBatch();msg.textContent=e.message}finally{startImport.disabled=playlist.disabled=false}
+}
+function showBatch(all){
+ clearBatch()
+ const keys=s=>[s.spotify.split('?')[0],(s.artist.trim()+'|'+s.title.trim()).toLowerCase()].filter(Boolean)
+ let seen=new Set(Object.values(data).flatMap(keys))
+ for(let row of all){
+ let t=row?.item||row?.track
+ if(!t||t.is_local||t.type==='episode'||!t.name||!t.artists?.length||!/^[a-zA-Z0-9]{22}$/.test(t.id))continue
+ let sec=Math.floor(t.duration_ms/1000)
+ let s={title:t.name,artist:t.artists.map(a=>a.name).join(', '),year:Number(t.album?.release_date?.slice(0,4))||0,album:t.album?.name||'',duration:isFinite(sec)?Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):'',spotify:'https://open.spotify.com/track/'+t.id}
+ let dup=keys(s).some(k=>seen.has(k));keys(s).forEach(k=>seen.add(k))
+ let label=document.createElement('label'),box=document.createElement('input')
+ box.type='checkbox';box.checked=!dup;box.onchange=totalSelected
+ label.append(box,document.createTextNode((dup?'Doppelt · ':'')+s.artist+' — '+s.title+' · '+(s.year||'Jahr fehlt')+' · '+s.album+' · '+s.duration))
+ preview.append(label);batch.push({box,s,dup})
+ }
+ msg.textContent=batch.length+' Songs · '+batch.filter(x=>x.dup).length+' doppelt · '+(all.length-batch.length)+' übersprungen. Bitte Albumjahre prüfen.'
+ actions.hidden=!batch.length;totalSelected()
+}
+function totalSelected(){let n=batch.filter(x=>x.box.checked).length;acceptBtn.textContent=n+' übernehmen';acceptBtn.disabled=!n}
+function toggleNew(on){batch.forEach(x=>x.box.checked=on&&!x.dup);totalSelected()}
+function acceptBatch(){
+ let added=[],used=check(db)
+ for(let {box,s} of batch)if(box.checked){let k=appendCard(s,used);added.push(k)}
+ if(!added.length)return
+ persist()
+ clearBatch();filterBox.value='';select(added[0]);msg.textContent=added.length+' Karten ergänzt ab Nr. '+id+'.'
+}
+async function callback(){
+ let p=new URLSearchParams(location.search)
+ if(!p.has('code')&&!p.has('error'))return
+ history.replaceState(null,'',location.pathname)
+ try{
+ let pending=JSON.parse(sessionStorage.getItem('managerPending'));sessionStorage.removeItem('managerPending')
+ if(!pending||pending.state!==p.get('state')||!p.get('code'))throw Error('Anmeldung abgebrochen oder abgelaufen.')
+ playlist.value='https://open.spotify.com/playlist/'+pending.pid
+ let r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id,redirect_uri,grant_type:'authorization_code',code:p.get('code'),code_verifier:pending.verifier})})
+ if(!r.ok)throw Error('Spotify-Anmeldung fehlgeschlagen. Bitte erneut versuchen.')
+ token=(await r.json()).access_token;await loadPlaylist()
+ }catch(e){msg.textContent=e.message}
+}
+changeSet(db.active)
+callback()
+</script></html>
