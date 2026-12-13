@@ -26,7 +26,7 @@
 </head>
 <body>
 <main>
-  <div class="eyebrow">Funktionstest · v0.8 · 5 Songs</div>
+  <div class="eyebrow">Funktionstest · v0.8 · 10 Songs</div>
   <h1>Musik-Zeitreise</h1>
   <section class="panel">
     <button id="loginBtn" class="secondary">Mit Spotify verbinden</button><button id="logoutBtn" class="secondary hidden">Spotify abmelden</button><div id="playerStatus" class="small">Player noch nicht verbunden</div><div id="status">Karte wird geladen …</div>
@@ -40,16 +40,10 @@
     <button id="againBtn" class="secondary hidden">Zur Testauswahl</button>
     <div id="songInfo" class="hidden"></div>
   </section>
-  <p class="small">Für den Test: Öffne <code>?id=001</code> bis <code>?id=005</code>. Der Spotify-Player läuft in dieser Browserseite. Beim Scannen einer neuen Karte wird er neu verbunden. Der Pascow-Titel wird über die Spotify-Suche ermittelt.</p>
+  <p class="small">Für den Test: Öffne <code>?id=001</code> bis <code>?id=010</code>. Der Spotify-Player läuft in dieser Browserseite. Beim Scannen einer neuen Karte wird er neu verbunden. Der Pascow-Titel wird über die Spotify-Suche ermittelt.</p>
 </main>
 <script>
-const songs = {
-  "001": { title: "Filmriss", artist: "Knochenfabrik", year: 1997, spotify: "https://open.spotify.com/track/21SybgwIbOhXTEQd19389e", linkType: "track" },
-  "002": { title: "Bro Hymn", artist: "Pennywise", year: 1991, spotify: "https://open.spotify.com/track/4zTSnHxnCmcGsnaOlm08be", linkType: "track" },
-  "003": { title: "Religion", artist: "Slime", year: 1983, spotify: "https://open.spotify.com/track/72doM6tBROaAc0MfUcMrpt", linkType: "track" },
-  "004": { title: "Äthiopien die Bombe", artist: "Pascow", year: 2010, spotify: "https://open.spotify.com/search/Pascow%20%C3%84thiopien%20die%20Bombe", linkType: "search" },
-  "005": { title: "Schrei nach Liebe", artist: "Die Ärzte", year: 1993, spotify: "https://open.spotify.com/track/4P4PHxZQ1FcwQKKnfEPsAZ", linkType: "track" }
-};
+const songs = {"001":{"title":"Filmriss","artist":"Knochenfabrik","year":1997,"spotify":"https://open.spotify.com/track/21SybgwIbOhXTEQd19389e","linkType":"track"},"002":{"title":"Bro Hymn","artist":"Pennywise","year":1991,"spotify":"https://open.spotify.com/track/4zTSnHxnCmcGsnaOlm08be","linkType":"track"},"003":{"title":"Religion","artist":"Slime","year":1983,"spotify":"https://open.spotify.com/track/72doM6tBROaAc0MfUcMrpt","linkType":"track"},"004":{"title":"Äthiopien die Bombe","artist":"Pascow","year":2010,"spotify":"https://open.spotify.com/search/Pascow%20%C3%84thiopien%20die%20Bombe","linkType":"search"},"005":{"title":"Schrei nach Liebe","artist":"Die Ärzte","year":1993,"spotify":"https://open.spotify.com/track/4P4PHxZQ1FcwQKKnfEPsAZ","linkType":"track"},"006":{"title":"American Idiot","artist":"Green Day","year":2004,"spotify":"https://open.spotify.com/search/Green%20Day%20American%20Idiot","linkType":"search"},"007":{"title":"Smells Like Teen Spirit","artist":"Nirvana","year":1991,"spotify":"https://open.spotify.com/search/Nirvana%20Smells%20Like%20Teen%20Spirit","linkType":"search"},"008":{"title":"I Bet You Look Good on the Dancefloor","artist":"Arctic Monkeys","year":2005,"spotify":"https://open.spotify.com/search/Arctic%20Monkeys%20I%20Bet%20You%20Look%20Good%20on%20the%20Dancefloor","linkType":"search"},"009":{"title":"The Kids Aren't Alright","artist":"The Offspring","year":1998,"spotify":"https://open.spotify.com/search/The%20Offspring%20The%20Kids%20Aren't%20Alright","linkType":"search"},"010":{"title":"Song 2","artist":"Blur","year":1997,"spotify":"https://open.spotify.com/search/Blur%20Song%202","linkType":"search"}};
 const params = new URLSearchParams(location.search);
 const id = params.get('id') || '001';
 const song = songs[id];
