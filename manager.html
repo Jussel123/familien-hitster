@@ -15,7 +15,7 @@
 <div style="background:white;padding:12px;border-radius:12px;margin:12px 0"><small id="saveInfo" aria-live="polite"></small><nav><button onclick="snapshot()">Sicherung herunterladen</button><button onclick="document.getElementById('recoverFile').click()">Aus Player ergänzen</button></nav><input hidden type=file id="recoverFile" accept=".html" onchange="recoverPlayer(this)"></div><small id=audit role=status></small><button id=undoBtn hidden onclick="undoLast()">Letztes Löschen oder Laden rückgängig</button><div class="tools"><button aria-controls="panel0" aria-expanded="false" onclick="showTool(0)">Import</button><button aria-controls="panel1" aria-expanded="false" onclick="showTool(1)">Datenprüfung</button><button aria-controls="panel2" aria-expanded="false" onclick="showTool(2)">Qualität</button><button aria-controls="panel3" aria-expanded="false" onclick="showTool(3)">Export & Druck</button><button aria-controls="panel4" aria-expanded="false" onclick="showTool(4)">Sicherung</button></div><div hidden class="panel" id="panel0"><div id=importer><label><b>SPOTIFY · PLAYLIST IMPORTIEREN</b><input id=playlist placeholder="Spotify-Playlist-Link einfügen"></label>
 <button id=startImport onclick="loadPlaylist()">Mit Spotify zur Vorschau</button>
 <hr><b>EXCEL / CSV · SONGVORSCHLÄGE</b><p>Spalten: Titel, Interpret, Jahr, Spotify (optional). Fehlende Links können über Spotify gesucht werden. Ziel ist die aktuell gewählte Sammlung.</p><input id=songFile type=file accept=".xlsx,.csv"><button id=fileImport onclick="loadSongFile()">Datei zur Vorschau</button> <button onclick="download('Hitster-Vorlage.csv','\ufeffTitel;Interpret;Jahr;Spotify\r\n')">CSV-Vorlage</button><button id=resolveBtn onclick="resolveSongs()" hidden>Fehlende Spotify-Links suchen</button><p id=msg role=status>Neue Songs werden ab der nächsten freien Nummer angehängt.</p><div id=preview></div>
-<div hidden id=actions><button onclick="toggleNew(true)">Alle neuen</button> <button onclick="toggleNew(false)">Keine</button> <button class=on id=acceptBtn onclick="acceptBatch()"></button></div></div></div><div hidden class="panel" id="panel1"><div id=validationPanel style="background:white;border-radius:16px;padding:18px;margin:12px 0"><b>DATENPRÜFUNG · AKTUELLE SAMMLUNG</b><p>Spotify: Titel, Künstler, Link und Albumjahr. Duplikate werden ebenfalls geprüft.</p><label><input type=checkbox id=vFresh> Alle Songs erneut bei Spotify abrufen</label><p>Erfolgreiche Treffer bleiben bis zu einer Stunde in diesem Tab gespeichert. Bei einem Spotify-Limit pausiert die Prüfung automatisch.</p><nav><button id=vStart class=on onclick="startValidation()">Datenprüfung starten</button><button id=vStop disabled onclick="validationRun?.abort()">Abbrechen</button></nav><progress id=vProgress value=0 max=1></progress><p id=vStatus role=status></p><p id=vSummary></p><select id=vFilter onchange="validationRender()"><option value="">Alle Ergebnisse</option><option value=warn>Abweichungen</option><option value=unknown>Unklar</option><option value=ok>Übereinstimmungen</option></select><button id=vApply disabled onclick="validationApply(validationResults)">Alle Vorschläge übernehmen</button><div id=vRows style="max-height:420px;overflow:auto"></div><small>Vorschläge prüfen: Spotify-Albumjahre können vom Originaljahr abweichen. Jahresangaben werden nicht automatisch geändert. Bei falschem Künstler ohne Direktlink ist keine sichere Zuordnung garantiert.</small></div></div><div hidden class="panel" id="panel2"><div id=quality><b>QUALITÄT & DRUCK · AKTUELLE SAMMLUNG</b>
+<div hidden id=actions><button onclick="toggleNew(true)">Alle neuen</button> <button onclick="toggleNew(false)">Keine</button> <button class=on id=acceptBtn onclick="acceptBatch()"></button></div></div></div><div hidden class="panel" id="panel1"><div id=validationPanel style="background:white;border-radius:16px;padding:18px;margin:12px 0"><b>DATENPRÜFUNG · AKTUELLE SAMMLUNG · 1.2</b><p>Spotify: Titel, Künstler, Link und Albumjahr. Duplikate werden ebenfalls geprüft.</p><label><input type=checkbox id=vFresh> Alle Songs erneut bei Spotify abrufen</label><p>Bei einer Unterbrechung bleiben geprüfte Karten in diesem Tab für bis zu 24 Stunden gespeichert. Zum Fortsetzen die Prüfung ohne Häkchen starten.</p><nav><button id=vStart class=on onclick="startValidation()">Datenprüfung starten</button><button id=vStop disabled onclick="validationRun?.abort()">Abbrechen</button></nav><progress id=vProgress value=0 max=1></progress><p id=vStatus role=status></p><p id=vSummary></p><select id=vFilter onchange="validationRender()"><option value="">Alle Ergebnisse</option><option value=warn>Abweichungen</option><option value=unknown>Unklar</option><option value=ok>Übereinstimmungen</option></select><button id=vApply disabled onclick="validationApply(validationResults)">Alle Vorschläge übernehmen</button><div id=vRows style="max-height:420px;overflow:auto"></div><small>Vorschläge prüfen: Spotify-Albumjahre können vom Originaljahr abweichen. Jahresangaben werden nicht automatisch geändert. Bei falschem Künstler ohne Direktlink ist keine sichere Zuordnung garantiert.</small></div></div><div hidden class="panel" id="panel2"><div id=quality><b>QUALITÄT & DRUCK · AKTUELLE SAMMLUNG</b>
 <p id=totals></p><progress id=meter aria-label="Geprüfte Erscheinungsjahre"></progress><p id=stats></p>
 <details><summary>Wie werden Hinweise erkannt?</summary><p>Remaster-Hinweise stammen aus Titel und Album. Prüfe das ursprüngliche Erscheinungsjahr selbst. Gleiche Spotify-IDs oder identische Titel und Interpreten gelten als mögliche Doppelungen. Ein Song darf in mehreren Sammlungen vorkommen.</p></details>
 </div></div><div hidden class="panel" id="panel3"><nav><label>Exportumfang<select id=scopeBox><option value=all>Alle Karten</option><option value=open>Nur ungedruckte</option><option value=view>Aktuelle Treffer</option><option value=picked>Auswahl</option></select></label></nav>
@@ -12395,6 +12395,30 @@ let validationRun=null, validationResults=[], validationTarget=null;
 const vn=s=>String(s||'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
 async function validationLogin(){let verifier=encodeBytes(crypto.getRandomValues(new Uint8Array(64))),state=crypto.randomUUID(),code_challenge=encodeBytes(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));sessionStorage.setItem('managerPending',JSON.stringify({verifier,state,validation:true,target:db.sets[db.active].key}));location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({response_type:'code',client_id,redirect_uri,scope:'playlist-read-private playlist-read-collaborative',state,code_challenge,code_challenge_method:'S256'})}
 let validationDeadline=0, validationNext=0
+function validationBlocked(){
+ let until=0,quota=false
+ try{
+  until=Number(localStorage.getItem('zeitreise.retry'))
+  quota=localStorage.getItem('zeitreise.limitType')==='quota'
+ }catch{}
+ if(until>Date.now()){
+  const time=new Date(until).toLocaleString('de-DE')
+  return (quota?'Spotify-Kontingent ausgeschöpft':'Spotify-Anfragen begrenzt')+' (HTTP 429). Frühestens ab '+time+' erneut starten.'
+ }
+ return ''
+}
+function saveCheck(run,x){
+ if(!run.checkpoint)return
+ try{sessionStorage.setItem(run.prefix+x.k,JSON.stringify({time:Date.now(),x}))}catch{run.storageFailed=true}
+}
+function previousCheck(run,k,snapshot){
+ if(run.fresh||!run.checkpoint)return
+ try{
+  const entry=JSON.parse(sessionStorage.getItem(run.prefix+k))
+  if(entry && Date.now()-entry.time<86400000 && entry.x.snapshot===snapshot)return entry.x
+ }catch{}
+}
+
 function validationDelay(ms,signal){
  return new Promise((resolve,reject)=>{
   const cancel=()=>{clearTimeout(timer);reject(new DOMException('Abgebrochen','AbortError'))}
@@ -12410,7 +12434,7 @@ async function validationFetch(url,run,spotify=false){
   if(hit && hit.until>Date.now()){run.cached++;return hit.value}
   if(hit)sessionStorage.removeItem(key)
  }catch{}
- let fallback=60
+ let retries=0
  const label=vStatus.textContent
  for(;;){
   if(run.signal.aborted)throw new DOMException('Abgebrochen','AbortError')
@@ -12424,14 +12448,26 @@ async function validationFetch(url,run,spotify=false){
   }
   if(validationNext>Date.now()){await validationDelay(validationNext-Date.now(),run.signal);continue}
   vStatus.textContent=label
-  validationNext=Date.now()+650
+  validationNext=Date.now()+1200
   const r=await fetch(url,{signal:run.signal,headers:spotify?{Authorization:'Bearer '+token}:{Accept:'application/json'}})
   if(r.status===429){
    const h=r.headers.get('Retry-After')?.trim()
    const ms=h && /^\d+$/.test(h)?Number(h)*1000:h?Date.parse(h)-Date.now():NaN
-   validationDeadline=Date.now()+(Number.isFinite(ms)?Math.max(1000,ms):fallback*1000)
-   fallback=Math.min(900,fallback*2)
-   try{localStorage.setItem('zeitreise.retry',String(validationDeadline))}catch{}
+   let body
+   try{body=await r.json()}catch{}
+   const quota=(body?.error?.reason||body?.reason)==='QUOTA_EXCEEDED'
+   const known=Number.isFinite(ms)&&ms>=0
+   const delay=known?Math.max(1000,ms):quota?3600000:60000*2**retries
+   validationDeadline=Date.now()+delay
+   try{
+    localStorage.setItem('zeitreise.retry',String(validationDeadline))
+    localStorage.setItem('zeitreise.limitType',quota?'quota':'rate')
+   }catch{}
+   if(quota||retries>=1||delay>120000){
+    run.blocked=(quota?'Spotify-Kontingent ausgeschöpft':retries?'Spotify begrenzt die Anfragen weiterhin':'Längere Spotify-Pause')+' (HTTP 429). '+(known?'Frühestens ab ':'Keine Wartezeit lesbar. Empfohlener nächster Versuch ab ')+new Date(validationDeadline).toLocaleString('de-DE')+'.'
+    throw Error(run.blocked)
+   }
+   retries++
    continue
   }
   if(!r.ok){if(spotify&&r.status===401)token='';throw Error('HTTP '+r.status)}
@@ -12447,9 +12483,26 @@ async function validationFetch(url,run,spotify=false){
 }
 function validationRender(){let f=vFilter.value;vRows.replaceChildren();let counts={ok:0,warn:0,unknown:0};for(let x of validationResults){counts[x.status]++;if(f&&f!==x.status)continue;let div=document.createElement('div');div.style.cssText='padding:10px 0;border-bottom:1px solid #ddd';let label=document.createElement('b');label.textContent=x.k+' · '+x.old.artist+' — '+x.old.title+' ('+x.old.year+')';let p=document.createElement('p');p.textContent=({ok:'✓ Übereinstimmung',warn:'⚠ Abweichung',unknown:'? Nicht vollständig überprüfbar'})[x.status]+' · '+x.notes.join(' · ');div.append(label,p);if(Object.keys(x.patch).length&&!x.applied){let b=document.createElement('button');b.textContent='Vorschlag übernehmen';b.onclick=()=>validationApply([x]);div.append(b)}if(x.applied)div.append(document.createTextNode(' Übernommen'));vRows.append(div)}vSummary.textContent=validationResults.length+' geprüft · '+counts.ok+' übereinstimmend · '+counts.warn+' Abweichungen · '+counts.unknown+' unklar';vApply.disabled=!!validationRun||!validationResults.some(x=>!x.applied&&Object.keys(x.patch).length)}
 function validationApply(items){if(validationRun||validationTarget!==db.sets[db.active].key)return alert('Bitte Prüfung in dieser Sammlung neu starten.');let valid=items.filter(x=>!x.applied&&Object.keys(x.patch).length&&JSON.stringify(data[x.k])===x.snapshot);if(!valid.length)return alert('Keine unveränderten Karten mit Vorschlägen.');if(!confirm(valid.length+' Korrekturvorschläge übernehmen? Bereits gedruckte Karten müssen ggf. neu gedruckt werden.'))return;for(let x of valid){Object.assign(data[x.k],x.patch);data[x.k].printed=false;data[x.k].checked=false}if(!persist()){for(let x of valid)data[x.k]=JSON.parse(x.snapshot);return alert('Speichern fehlgeschlagen.')}valid.forEach(x=>x.applied=true);select(id);validationRender()}
-async function startValidation(){if(validationRun)return;if(!token){if(!confirm('Für Spotify-Abgleich anmelden? Abbrechen startet keine Prüfung.'))return;try{await validationLogin()}catch(e){vStatus.textContent=e.message}return}let run=new AbortController();run.cached=0;run.fresh=vFresh.checked;vFresh.disabled=true;validationRun=run;validationTarget=db.sets[db.active].key;validationResults=[];let cards=Object.entries(data).map(([k,s])=>[k,JSON.parse(JSON.stringify(s))]),qm=qualityMap();vStart.disabled=true;vStop.disabled=false;vProgress.max=cards.length||1;vProgress.value=0;try{for(let [k,s] of cards){if(run.signal.aborted||validationTarget!==db.sets[db.active].key)break;vStatus.textContent='Prüfe '+k+' · '+s.title;let x={k,old:s,snapshot:JSON.stringify(s),patch:{},notes:[],status:'ok'},unknown=false,warning=false,t=null; if(invalid(s)){warning=true;x.notes.push('Ungültige Eingabedaten')}if(qm[k]?.local){warning=true;x.notes.push('Mögliche Doppelung')}
-{try{if(track(s)){let tid=s.spotify.split('/track/')[1].split('?')[0];t=await validationFetch('https://api.spotify.com/v1/tracks/'+tid,run,true)}else{let j=await validationFetch('https://api.spotify.com/v1/search?'+new URLSearchParams({q:'track:'+s.title+' artist:'+s.artist,type:'track',limit:'5'}),run,true);let hits=j.tracks.items.filter(t=>vn(t.name)===vn(s.title)&&vn(t.artists.map(a=>a.name).join(', '))===vn(s.artist));if(hits.length===1){t=hits[0];x.patch.spotify='https://open.spotify.com/track/'+t.id;warning=true;x.notes.push('Spotify-Link ergänzen')}else{unknown=true;x.notes.push('Kein eindeutiger Spotify-Treffer – Titel und Künstler manuell prüfen')}}if(t){let artist=t.artists.map(a=>a.name).join(', ');for(let [field,value] of [['title',t.name],['artist',artist]])if(vn(s[field])!==vn(value)){warning=true;x.patch[field]=value;x.notes.push(field+': '+s[field]+' → '+value)}let y=Number(t.album?.release_date?.slice(0,4));if(y&&y!==s.year){warning=true;x.notes.push('Spotify-Albumjahr '+y+' (kein Beweis für Originaljahr)')}else if(y) x.notes.push('Spotify-Metadaten und Albumjahr stimmen überein');else{unknown=true;x.notes.push('Spotify-Albumjahr fehlt')}}}catch(e){if(run.signal.aborted||!token)break;unknown=true;x.notes.push('Spotify: '+e.message)}}
-x.status=warning?'warn':unknown?'unknown':'ok';validationResults.push(x);vProgress.value=validationResults.length;validationRender()}}finally{validationRun=null;vFresh.disabled=false;vStart.disabled=false;vStop.disabled=true;vStatus.textContent=!token?'Spotify-Anmeldung abgelaufen. Bitte erneut anmelden und Prüfung starten.':run.signal.aborted?'Abgebrochen – Teilergebnisse bleiben sichtbar.':validationTarget!==db.sets[db.active].key?'Sammlung gewechselt – bitte neu starten.':'Prüfung beendet. Aus dem Zwischenspeicher: '+run.cached;validationRender()}}
+async function startValidation(){if(validationRun)return;
+ const block=validationBlocked()
+ if(block){vStatus.textContent=block;return}
+ if(!token){if(!confirm('Für Spotify-Abgleich anmelden? Abbrechen startet keine Prüfung.'))return;try{await validationLogin()}catch(e){vStatus.textContent=e.message}return}let run=new AbortController();run.cached=0;run.fresh=vFresh.checked;vFresh.disabled=true;validationRun=run;validationTarget=db.sets[db.active].key;
+ run.prefix='zeitreise.progress.v2.'+validationTarget+'.'
+ try{
+  let id=sessionStorage.getItem(run.prefix)
+  if(run.fresh||!id){id=String(Date.now());sessionStorage.setItem(run.prefix,id)}
+  run.prefix+=id+'.';run.checkpoint=true
+ }catch{run.storageFailed=true}
+ validationResults=[];let cards=Object.entries(data).map(([k,s])=>[k,JSON.parse(JSON.stringify(s))]),qm=qualityMap();vStart.disabled=true;vStop.disabled=false;vProgress.max=cards.length||1;vProgress.value=0;
+ cards=cards.filter(([k,s])=>{
+  const prior=previousCheck(run,k,JSON.stringify(s))
+  if(!prior)return true
+  validationResults.push(prior);run.cached++;return false
+ })
+ vProgress.value=validationResults.length;validationRender()
+ try{for(let [k,s] of cards){if(run.signal.aborted||validationTarget!==db.sets[db.active].key)break;vStatus.textContent='Prüfe '+k+' · '+s.title;let x={k,old:s,snapshot:JSON.stringify(s),patch:{},notes:[],status:'ok'},unknown=false,warning=false,t=null; if(invalid(s)){warning=true;x.notes.push('Ungültige Eingabedaten')}if(qm[k]?.local){warning=true;x.notes.push('Mögliche Doppelung')}
+{try{if(track(s)){let tid=s.spotify.split('/track/')[1].split('?')[0];t=await validationFetch('https://api.spotify.com/v1/tracks/'+tid,run,true)}else{let j=await validationFetch('https://api.spotify.com/v1/search?'+new URLSearchParams({q:'track:'+s.title+' artist:'+s.artist,type:'track',limit:'5'}),run,true);let hits=j.tracks.items.filter(t=>vn(t.name)===vn(s.title)&&vn(t.artists.map(a=>a.name).join(', '))===vn(s.artist));if(hits.length===1){t=hits[0];x.patch.spotify='https://open.spotify.com/track/'+t.id;warning=true;x.notes.push('Spotify-Link ergänzen')}else{unknown=true;x.notes.push('Kein eindeutiger Spotify-Treffer – Titel und Künstler manuell prüfen')}}if(t){let artist=t.artists.map(a=>a.name).join(', ');for(let [field,value] of [['title',t.name],['artist',artist]])if(vn(s[field])!==vn(value)){warning=true;x.patch[field]=value;x.notes.push(field+': '+s[field]+' → '+value)}let y=Number(t.album?.release_date?.slice(0,4));if(y&&y!==s.year){warning=true;x.notes.push('Spotify-Albumjahr '+y+' (kein Beweis für Originaljahr)')}else if(y) x.notes.push('Spotify-Metadaten und Albumjahr stimmen überein');else{unknown=true;x.notes.push('Spotify-Albumjahr fehlt')}}}catch(e){if(run.signal.aborted||run.blocked||!token)break;unknown=true;x.notes.push('Spotify: '+e.message)}}
+x.status=warning?'warn':unknown?'unknown':'ok';if(t&&!unknown)saveCheck(run,x);validationResults.push(x);vProgress.value=validationResults.length;validationRender()}}finally{validationRun=null;vFresh.disabled=false;vStart.disabled=false;vStop.disabled=true;if(run.blocked)vFresh.checked=false;if(!run.blocked&&token&&!run.signal.aborted)try{sessionStorage.removeItem('zeitreise.progress.v2.'+validationTarget+'.')}catch{};vStatus.textContent=run.blocked?run.blocked+' Geprüft: '+validationResults.length+' von '+vProgress.max+'. Zum Fortsetzen erneut starten.':!token?'Spotify-Anmeldung abgelaufen. Bitte erneut anmelden und Prüfung starten.':run.signal.aborted?'Abgebrochen – Teilergebnisse bleiben sichtbar.':validationTarget!==db.sets[db.active].key?'Sammlung gewechselt – bitte neu starten.':'Prüfung beendet. Aus dem Zwischenspeicher: '+run.cached;if(run.storageFailed)vStatus.textContent+=' Tab-Speicher nicht verfügbar oder voll.';validationRender()}}
 
 function showTool(n,force=false){
  document.querySelectorAll('.tools button').forEach((el,i)=>{
